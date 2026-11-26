@@ -30,9 +30,9 @@ class LoginTest extends TestCase
     public static function providerPeranDanDashboard(): array
     {
         return [
-            'superadmin penuh' => [Peran::SuperadminPenuh, 'dashboard.superadmin', 'Akses Penuh (Ketua)'],
-            'superadmin pembimbing' => [Peran::SuperadminPembimbing, 'dashboard.superadmin', 'Mode Pengawas'],
-            'superadmin kaprodi' => [Peran::SuperadminKaprodi, 'dashboard.superadmin', 'Mode Pengawas'],
+            'superadmin pembimbing' => [Peran::SuperadminPembimbing, 'dashboard.superadmin', 'Wewenang Superadmin'],
+            'superadmin kaprodi' => [Peran::SuperadminKaprodi, 'dashboard.superadmin', 'Wewenang Superadmin'],
+            'ketua' => [Peran::Ketua, 'dashboard.ketua', 'RUANG KERJA KETUA'],
             'bhp sekretaris' => [Peran::BhpSekretaris, 'dashboard.bhp', 'Sub-jabatan: Sekretaris'],
             'bhp bendahara' => [Peran::BhpBendahara, 'dashboard.bhp', 'Sub-jabatan: Bendahara'],
             'ketua divisi' => [Peran::KetuaDivisi, 'dashboard.ketua-divisi', 'Isolasi Per Divisi Aktif'],
@@ -94,12 +94,34 @@ class LoginTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($anggota)
+            ->get(route('dashboard.ketua'))
+            ->assertForbidden();
+
+        $this->actingAs($anggota)
             ->get(route('dashboard.bhp'))
             ->assertForbidden();
 
         $this->actingAs($anggota)
             ->get(route('dashboard.ketua-divisi'))
             ->assertForbidden();
+    }
+
+    public function test_ketua_dan_superadmin_terpisah_kedudukannya(): void
+    {
+        $ketua = User::factory()->create(['peran' => Peran::Ketua]);
+        $pembimbing = User::factory()->create(['peran' => Peran::SuperadminPembimbing]);
+
+        $this->actingAs($ketua)
+            ->get(route('dashboard.superadmin'))
+            ->assertForbidden();
+
+        $this->actingAs($pembimbing)
+            ->get(route('dashboard.ketua'))
+            ->assertForbidden();
+
+        $this->assertTrue(Peran::SuperadminPembimbing->bisaMenggantiKetua());
+        $this->assertTrue(Peran::SuperadminKaprodi->bisaMenggantiKetua());
+        $this->assertFalse(Peran::Ketua->bisaMenggantiKetua());
     }
 
     public function test_akun_nonaktif_ditolak_saat_login(): void

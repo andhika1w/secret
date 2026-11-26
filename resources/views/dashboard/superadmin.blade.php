@@ -3,47 +3,52 @@
 @section('title', 'Dashboard Superadmin')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--navy)] p-6 text-white">
-        <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-[#66B5FF]">
-                Ruang Kerja Superadmin
-            </p>
-            <h1 class="mt-1 text-2xl font-bold sm:text-3xl">
-                Selamat datang, {{ $user->name }}
-            </h1>
-        </div>
-        <span class="rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white">
-            {{ $isPengawas ? 'Mode Pengawas (Baca & Setujui)' : 'Akses Penuh (Ketua)' }}
-        </span>
+    <div class="space-y-6">
+        <section class="relative overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-[0_14px_36px_-18px_rgba(0,130,255,0.2)]">
+            <div class="h-1.5 w-full bg-gradient-to-r from-[#0082FF] via-[#38BDF8] to-[#FF6600]"></div>
+            <div class="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-7">
+                <div>
+                    <span class="inline-flex items-center rounded-full bg-[#0082FF]/10 px-3 py-1 text-xs font-bold tracking-wide text-[#0060BF]">
+                        SUPERADMIN &middot; KEDUDUKAN TERTINGGI
+                    </span>
+                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
+                        Selamat datang, {{ $user->name }}
+                    </h1>
+                    <p class="mt-1 text-sm text-[var(--ink-muted)]">
+                        Pembimbing Biro dan Kaprodi memiliki kewenangan pengawasan penuh serta hak mengganti Ketua apabila masa jabatan berakhir atau terjadi pelanggaran.
+                    </p>
+                </div>
+                <span class="shrink-0 self-start rounded-xl bg-[#0082FF] px-3.5 py-2 text-xs font-semibold text-white sm:self-center">
+                    {{ $user->labelJabatan() }}
+                </span>
+            </div>
+        </section>
+
+        <section class="grid gap-5 sm:grid-cols-3">
+            <div class="rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm">
+                <p class="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Anggota Aktif</p>
+                <p class="mt-3 font-mono-num text-3xl font-bold text-[var(--ink)]">{{ $totalAnggota }}</p>
+            </div>
+            <div class="rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm">
+                <p class="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Divisi Aktif</p>
+                <p class="mt-3 font-mono-num text-3xl font-bold text-[var(--ink)]">{{ $totalDivisi }}</p>
+            </div>
+            <div class="rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm">
+                <p class="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Ketua Menjabat</p>
+                <p class="mt-3 text-base font-bold text-[var(--ink)]">{{ $ketuaAktif?->name ?? 'Belum ditetapkan' }}</p>
+                <p class="mt-0.5 text-xs text-[var(--ink-muted)]">
+                    Periode {{ $ketuaAktif?->periode_aktif ?? '-' }}
+                </p>
+            </div>
+        </section>
+
+        <section class="rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm">
+            <h2 class="text-base font-bold text-[var(--ink)]">Wewenang Superadmin ({{ $user->labelJabatan() }})</h2>
+            <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[var(--ink-muted)]">
+                <li>Mengganti atau melakukan serah terima akun <strong>Ketua</strong> jika masa jabatan habis atau terjadi pelanggaran.</li>
+                <li>Memantau seluruh data anggota, divisi, rekap presensi, laporan kas, dan log aktivitas organisasi.</li>
+                <li>Menyetujui atau meminta revisi pengajuan Agenda, Proker, dan LPJ pada giliran tahap persetujuan.</li>
+            </ul>
+        </section>
     </div>
-
-    <section class="grid gap-4 sm:grid-cols-3">
-        <div class="card-portal p-5">
-            <p class="text-xs font-medium text-[var(--ink-muted)]">Anggota Aktif</p>
-            <p class="mt-2 font-mono-num text-3xl font-bold text-[var(--navy)]">{{ $totalAnggota }}</p>
-        </div>
-        <div class="card-portal p-5">
-            <p class="text-xs font-medium text-[var(--ink-muted)]">Divisi Aktif</p>
-            <p class="mt-2 font-mono-num text-3xl font-bold text-[var(--navy)]">{{ $totalDivisi }}</p>
-        </div>
-        <div class="card-portal p-5">
-            <p class="text-xs font-medium text-[var(--ink-muted)]">Giliran Persetujuan</p>
-            <p class="mt-2 text-base font-bold text-[var(--accent-text)]">{{ $user->labelJabatan() }}</p>
-            <p class="mt-0.5 text-xs text-[var(--ink-muted)]">Tahap berjenjang siap dihubungkan</p>
-        </div>
-    </section>
-
-    <section class="mt-6 card-portal p-6">
-        <h2 class="text-lg font-bold text-[var(--navy)]">Cakupan Kewenangan {{ $user->labelJabatan() }}</h2>
-        <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[var(--ink-muted)]">
-            @if ($isPengawas)
-                <li>Memantau seluruh data anggota, divisi, rekap presensi, laporan kas, dan log aktivitas secara baca-saja.</li>
-                <li>Menyetujui atau meminta revisi pengajuan Agenda, Proker, dan LPJ sesuai giliran tahap pengawas.</li>
-            @else
-                <li>Mengelola akun pengguna, peran, divisi, serta melakukan serah terima akun jabatan antar periode.</li>
-                <li>Menyetujui pengajuan Agenda, Proker, dan LPJ pada Tahap 1 serta mengatur sakelar Wi-Fi kampus.</li>
-                <li>Memantau seluruh log aktivitas organisasi yang mencatat snapshot nama pelaku.</li>
-            @endif
-        </ul>
-    </section>
 @endsection
