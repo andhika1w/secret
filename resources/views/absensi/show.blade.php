@@ -127,8 +127,7 @@
                             (Khusus Divisi {{ $user->divisi?->nama }})
                         @endif
                     </h2>
-                    <p class="text-xs text-[var(--ink-muted)]">Superadmin (Pembimbing Biro &amp; Kaprodi) dikecualikan secara otomatis dari daftar wajib presensi.</p>
-                </div>
+                     </div>
 
                 @if ($bisaFilterDivisi)
                     <form method="GET" action="{{ route('absensi.sesi.show', $sesi) }}" class="flex items-center gap-2">
@@ -139,7 +138,7 @@
                             onchange="this.form.submit()"
                             class="h-9 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 text-xs font-medium"
                         >
-                            <option value="">Semua Peserta (Global &amp; Divisi)</option>
+                            <option value="">Semua Anggota</option>
                             @foreach ($daftarDivisi as $divisi)
                                 <option value="{{ $divisi->id }}" @selected($filterDivisiId === $divisi->id)>
                                     Divisi {{ $divisi->nama }}
