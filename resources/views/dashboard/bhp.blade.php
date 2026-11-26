@@ -3,6 +3,10 @@
 @section('title', 'Dashboard BHP')
 
 @section('content')
+    <div class="mb-6">
+        @include('absensi._banner-wajib')
+    </div>
+
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--navy)] p-6 text-white">
         <div>
             <p class="text-xs font-semibold uppercase tracking-wider text-[#66B5FF]">

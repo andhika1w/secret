@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\Peran;
+use App\Models\Absensi;
 use App\Models\Divisi;
+use App\Models\SesiAbsensi;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -30,6 +34,7 @@ class DashboardController extends Controller
                 ->first(['id', 'name', 'nim', 'periode_aktif']),
             'totalAnggota' => User::query()->where('aktif', true)->count(),
             'totalDivisi' => Divisi::query()->where('aktif', true)->count(),
+            'sesiAktifCount' => SesiAbsensi::query()->sedangDibuka()->count(),
         ]);
     }
 
@@ -41,6 +46,7 @@ class DashboardController extends Controller
             'user' => $user,
             'totalAnggota' => User::query()->where('aktif', true)->count(),
             'totalDivisi' => Divisi::query()->where('aktif', true)->count(),
+            'sesiBelumAbsen' => $this->sesiAktifBelumAbsen($user),
         ]);
     }
 
@@ -54,6 +60,7 @@ class DashboardController extends Controller
             'isBendahara' => $user->peran === Peran::BhpBendahara,
             'totalAnggota' => User::query()->where('aktif', true)->count(),
             'totalDivisi' => Divisi::query()->where('aktif', true)->count(),
+            'sesiBelumAbsen' => $this->sesiAktifBelumAbsen($user),
         ]);
     }
 
@@ -74,6 +81,7 @@ class DashboardController extends Controller
             'user' => $user,
             'anggotaDivisi' => $daftarAnggotaDivisi->count(),
             'daftarAnggotaDivisi' => $daftarAnggotaDivisi,
+            'sesiBelumAbsen' => $this->sesiAktifBelumAbsen($user),
         ]);
     }
 
@@ -83,6 +91,39 @@ class DashboardController extends Controller
 
         return view('dashboard.anggota', [
             'user' => $user,
+            'sesiBelumAbsen' => $this->sesiAktifBelumAbsen($user),
+            'riwayatHadirCount' => Absensi::query()
+                ->where('user_id', $user->id)
+                ->where('status', 'hadir')
+                ->count(),
         ]);
+    }
+
+    /**
+     * Mengambil sesi presensi yang sedang dibuka dan belum diisi oleh pengguna ini.
+     *
+     * @return Collection<int, SesiAbsensi>
+     */
+    private function sesiAktifBelumAbsen(User $user): Collection
+    {
+        if (! $user->peran->wajibAbsen()) {
+            return collect();
+        }
+
+        return SesiAbsensi::query()
+            ->with('agenda.divisi')
+            ->sedangDibuka()
+            ->whereHas('agenda', static function (Builder $q) use ($user): void {
+                if (in_array($user->peran, [Peran::KetuaDivisi, Peran::Anggota], true)) {
+                    $q->whereNull('divisi_id')->orWhere('divisi_id', $user->divisi_id);
+                } elseif ($user->divisi_id !== null) {
+                    $q->whereNull('divisi_id')->orWhere('divisi_id', $user->divisi_id);
+                }
+            })
+            ->whereDoesntHave('absensi', static function (Builder $q) use ($user): void {
+                $q->where('user_id', $user->id);
+            })
+            ->orderBy('waktu_tutup')
+            ->get();
     }
 }

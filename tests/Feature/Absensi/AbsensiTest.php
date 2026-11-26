@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Absensi;
+
+use App\Enums\Peran;
+use App\Models\Agenda;
+use App\Models\Divisi;
+use App\Models\PengaturanSistem;
+use App\Models\SesiAbsensi;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class AbsensiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function buatSesiAktif(?int $divisiId = null, bool $wajibWifi = false, ?string $token = null): SesiAbsensi
+    {
+        $sekretaris = User::factory()->create([
+            'peran' => Peran::BhpSekretaris,
+            'jabatan' => 'Sekretaris Umum',
+        ]);
+
+        $agenda = Agenda::query()->create([
+            'divisi_id' => $divisiId,
+            'dibuat_oleh' => $sekretaris->id,
+            'nama_pembuat_snapshot' => $sekretaris->name,
+            'judul' => 'Rapat Pleno Kepengurusan',
+            'lokasi' => 'Ruang Sekretariat Biro TI',
+            'waktu_mulai' => now()->subMinutes(30),
+            'waktu_selesai' => now()->addHours(2),
+            'perlu_pendaftaran' => false,
+            'status' => 'disetujui',
+        ]);
+
+        return SesiAbsensi::query()->create([
+            'agenda_id' => $agenda->id,
+            'dibuka_oleh' => $sekretaris->id,
+            'nama_pembuka_snapshot' => $sekretaris->name,
+            'judul_sesi' => 'Sesi Kehadiran Utama',
+            'waktu_buka' => now()->subMinutes(15),
+            'waktu_tutup' => now()->addHours(2),
+            'wajib_wifi_kampus' => $wajibWifi,
+            'kode_token' => $token,
+            'aktif' => true,
+        ]);
+    }
+
+    /**
+     * @return array<string, array{0: Peran}>
+     */
+    public static function providerPeranWajibAbsen(): array
+    {
+        return [
+            'ketua' => [Peran::Ketua],
+            'bhp sekretaris' => [Peran::BhpSekretaris],
+            'bhp bendahara' => [Peran::BhpBendahara],
+            'ketua divisi' => [Peran::KetuaDivisi],
+            'anggota' => [Peran::Anggota],
+        ];
+    }
+
+    #[DataProvider('providerPeranWajibAbsen')]
+    public function test_semua_peran_kecuali_superadmin_dapat_mengisi_presensi(Peran $peran): void
+    {
+        $divisi = Divisi::factory()->create();
+        $sesi = $this->buatSesiAktif();
+
+        $user = User::factory()->create([
+            'peran' => $peran,
+            'divisi_id' => in_array($peran, [Peran::KetuaDivisi, Peran::Anggota], true) ? $divisi->id : null,
+        ]);
+
+        $response = $this->actingAs($user)->post(route('absensi.hadir', $sesi));
+
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('absensi', [
+            'sesi_absensi_id' => $sesi->id,
+            'user_id' => $user->id,
+            'status' => 'hadir',
+            'metode' => 'mandiri',
+        ]);
+    }
+
+    public function test_superadmin_pembimbing_dan_kaprodi_dikecualikan_dari_pengisian_presensi(): void
+    {
+        $sesi = $this->buatSesiAktif();
+
+        $pembimbing = User::factory()->create(['peran' => Peran::SuperadminPembimbing]);
+        $kaprodi = User::factory()->create(['peran' => Peran::SuperadminKaprodi]);
+        $ketua = User::factory()->create(['peran' => Peran::Ketua]);
+
+        $this->actingAs($pembimbing)
+            ->post(route('absensi.hadir', $sesi))
+            ->assertForbidden();
+
+        $this->actingAs($kaprodi)
+            ->post(route('absensi.hadir', $sesi))
+            ->assertForbidden();
+
+        // Pada halaman rekap, Superadmin tidak dihitung dalam daftar peserta wajib presensi
+        $rekap = $this->actingAs($pembimbing)->get(route('absensi.sesi.show', $sesi));
+        $rekap->assertOk();
+        $rekap->assertSee($ketua->name);
+        $rekap->assertDontSeeText($kaprodi->email);
+    }
+
+    public function test_presensi_ganda_dan_di_luar_jam_ditolak(): void
+    {
+        $sesi = $this->buatSesiAktif();
+        $anggota = User::factory()->create(['peran' => Peran::Anggota]);
+
+        $this->actingAs($anggota)->post(route('absensi.hadir', $sesi))->assertSessionHasNoErrors();
+        $this->actingAs($anggota)->post(route('absensi.hadir', $sesi))->assertSessionHasErrors('presensi');
+
+        $sesiTutup = $this->buatSesiAktif();
+        $sesiTutup->update([
+            'waktu_buka' => now()->subHours(3),
+            'waktu_tutup' => now()->subHour(),
+        ]);
+
+        $this->actingAs($anggota)->post(route('absensi.hadir', $sesiTutup))->assertSessionHasErrors('presensi');
+    }
+
+    public function test_validasi_wifi_kampus_memblokir_ip_luar_saat_aktif(): void
+    {
+        PengaturanSistem::query()->create([
+            'kunci' => 'daftar_cidr_wifi_kampus',
+            'nilai' => '103.18.24.0/24',
+        ]);
+
+        $sesi = $this->buatSesiAktif(wajibWifi: true);
+        $anggota = User::factory()->create(['peran' => Peran::Anggota]);
+
+        $this->actingAs($anggota)
+            ->withServerVariables(['REMOTE_ADDR' => '180.240.10.5'])
+            ->post(route('absensi.hadir', $sesi))
+            ->assertSessionHasErrors('presensi');
+
+        $this->actingAs($anggota)
+            ->withServerVariables(['REMOTE_ADDR' => '103.18.24.42'])
+            ->post(route('absensi.hadir', $sesi))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('absensi', [
+            'sesi_absensi_id' => $sesi->id,
+            'user_id' => $anggota->id,
+            'terverifikasi_wifi_kampus' => true,
+        ]);
+    }
+
+    public function test_isolasi_rekap_ketua_divisi_hanya_melihat_divisinya_sendiri(): void
+    {
+        $ritek = Divisi::factory()->create(['kode' => 'RITEK', 'nama' => 'Ritek']);
+        $publika = Divisi::factory()->create(['kode' => 'PUBLIKA', 'nama' => 'Publika']);
+
+        $kadivRitek = User::factory()->create(['peran' => Peran::KetuaDivisi, 'divisi_id' => $ritek->id]);
+        $anggotaRitek = User::factory()->create(['name' => 'Anggota Ritek Satu', 'peran' => Peran::Anggota, 'divisi_id' => $ritek->id]);
+        $anggotaPublika = User::factory()->create(['name' => 'Anggota Publika Dua', 'peran' => Peran::Anggota, 'divisi_id' => $publika->id]);
+
+        $sesiGlobal = $this->buatSesiAktif();
+
+        $rekap = $this->actingAs($kadivRitek)->get(route('absensi.sesi.show', $sesiGlobal));
+        $rekap->assertOk();
+        $rekap->assertSee('Anggota Ritek Satu');
+        $rekap->assertDontSee('Anggota Publika Dua');
+
+        $sesiPublika = $this->buatSesiAktif(divisiId: $publika->id);
+        $this->actingAs($kadivRitek)->get(route('absensi.sesi.show', $sesiPublika))->assertForbidden();
+    }
+}

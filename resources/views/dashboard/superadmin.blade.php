@@ -24,6 +24,18 @@
             </div>
         </section>
 
+        <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-[#0060BF]">Pemantauan Presensi</p>
+                <p class="mt-0.5 text-sm text-[var(--ink-muted)]">
+                    Superadmin dibebaskan dari pengisian presensi. Saat ini terdapat <strong>{{ $sesiAktifCount ?? 0 }}</strong> sesi aktif yang sedang berlangsung.
+                </p>
+            </div>
+            <a href="{{ route('absensi.index') }}" class="inline-flex h-10 items-center rounded-xl bg-[#0082FF] px-4 text-xs font-semibold text-white no-underline hover:bg-[#006AD1]">
+                Lihat Rekap Presensi
+            </a>
+        </section>
+
         <section class="grid gap-5 sm:grid-cols-3">
             <div class="rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Anggota Aktif</p>

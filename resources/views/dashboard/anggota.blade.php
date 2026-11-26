@@ -3,33 +3,39 @@
 @section('title', 'Dashboard Anggota')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--navy)] p-6 text-white">
-        <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-[#66B5FF]">
-                Portal Anggota
-            </p>
-            <h1 class="mt-1 text-2xl font-bold sm:text-3xl">
-                Selamat datang, {{ $user->name }}
-            </h1>
-        </div>
-        <span class="font-mono-num rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white">
-            NIM: {{ $user->nim ?? '-' }}
-        </span>
-    </div>
+    <div class="space-y-6">
+        @include('absensi._banner-wajib')
 
-    <section class="grid gap-4 sm:grid-cols-3">
-        <div class="card-portal p-5">
-            <p class="text-xs font-medium text-[var(--ink-muted)]">Divisi</p>
-            <p class="mt-2 text-base font-bold text-[var(--navy)]">{{ $user->divisi?->nama ?? 'Belum ditetapkan' }}</p>
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-[#0060BF]">
+                    Portal Anggota
+                </p>
+                <h1 class="mt-1 text-2xl font-bold text-[var(--ink)] sm:text-3xl">
+                    Selamat datang, {{ $user->name }}
+                </h1>
+            </div>
+            <span class="font-mono-num rounded-xl bg-[#0082FF] px-3.5 py-2 text-xs font-semibold text-white">
+                NIM: {{ $user->nim ?? '-' }}
+            </span>
         </div>
-        <div class="card-portal p-5">
-            <p class="text-xs font-medium text-[var(--ink-muted)]">Sesi Presensi Aktif</p>
-            <p class="mt-2 text-base font-bold text-[var(--accent-text)]">Belum ada sesi dibuka</p>
-            <p class="mt-0.5 text-xs text-[var(--ink-muted)]">Modul presensi masuk pada tahap Rilis 1A berikutnya.</p>
-        </div>
-        <div class="card-portal p-5">
-            <p class="text-xs font-medium text-[var(--ink-muted)]">Status Iuran Pribadi</p>
-            <p class="mt-2 text-base font-bold text-[var(--navy)]">Menunggu modul kas</p>
-        </div>
-    </section>
+
+        <section class="grid gap-4 sm:grid-cols-3">
+            <div class="rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm">
+                <p class="text-xs font-medium text-[var(--ink-muted)]">Divisi</p>
+                <p class="mt-2 text-base font-bold text-[var(--ink)]">{{ $user->divisi?->nama ?? 'Belum ditetapkan' }}</p>
+            </div>
+            <div class="rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm">
+                <p class="text-xs font-medium text-[var(--ink-muted)]">Kehadiran Tercatat</p>
+                <p class="mt-2 font-mono-num text-2xl font-bold text-[#0060BF]">{{ $riwayatHadirCount ?? 0 }}</p>
+                <a href="{{ route('absensi.index') }}" class="mt-1 inline-block text-xs font-semibold text-[#FF6600] no-underline hover:underline">
+                    Buka halaman presensi &rarr;
+                </a>
+            </div>
+            <div class="rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm">
+                <p class="text-xs font-medium text-[var(--ink-muted)]">Status Iuran Pribadi</p>
+                <p class="mt-2 text-base font-bold text-[var(--ink)]">Menunggu modul kas</p>
+            </div>
+        </section>
+    </div>
 @endsection

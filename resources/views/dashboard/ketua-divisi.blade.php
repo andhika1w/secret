@@ -4,6 +4,8 @@
 
 @section('content')
     <div class="space-y-6">
+        @include('absensi._banner-wajib')
+
         {{-- Hero Header Divisi (#FFFFFF dengan aksen #0082FF & #FF6600) --}}
         <section class="relative overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-[0_14px_36px_-18px_rgba(0,130,255,0.2)]">
             <div class="h-1.5 w-full bg-gradient-to-r from-[#0082FF] via-[#38BDF8] to-[#FF6600]"></div>

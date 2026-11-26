@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Enums\Peran;
+use App\Models\Agenda;
 use App\Models\Divisi;
+use App\Models\SesiAbsensi;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -182,5 +184,40 @@ class OrganisasiSeeder extends Seeder
             ['kunci'],
             ['nilai', 'keterangan', 'updated_at']
         );
+
+        $sekretaris = User::query()->where('email', 'sekretaris@biro.ac.id')->first();
+
+        if ($sekretaris !== null) {
+            $agendaPleno = Agenda::query()->updateOrCreate(
+                ['judul' => 'Rapat Pleno Kepengurusan Biro TI'],
+                [
+                    'divisi_id' => null,
+                    'dibuat_oleh' => $sekretaris->id,
+                    'nama_pembuat_snapshot' => $sekretaris->name,
+                    'deskripsi' => 'Koordinasi program kerja lintas divisi dan evaluasi operasional.',
+                    'lokasi' => 'Ruang Sekretariat Biro TI',
+                    'waktu_mulai' => now()->subMinutes(30),
+                    'waktu_selesai' => now()->addHours(4),
+                    'perlu_pendaftaran' => false,
+                    'status' => 'disetujui',
+                ]
+            );
+
+            SesiAbsensi::query()->updateOrCreate(
+                [
+                    'agenda_id' => $agendaPleno->id,
+                    'judul_sesi' => 'Sesi Presensi Pleno Utama',
+                ],
+                [
+                    'dibuka_oleh' => $sekretaris->id,
+                    'nama_pembuka_snapshot' => $sekretaris->name,
+                    'waktu_buka' => now()->subMinutes(15),
+                    'waktu_tutup' => now()->addHours(4),
+                    'wajib_wifi_kampus' => false,
+                    'kode_token' => null,
+                    'aktif' => true,
+                ]
+            );
+        }
     }
 }

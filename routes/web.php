@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Auth;
@@ -43,4 +44,14 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard/anggota', [DashboardController::class, 'anggota'])
         ->middleware('grup:anggota')
         ->name('dashboard.anggota');
+
+    Route::prefix('absensi')->name('absensi.')->group(function (): void {
+        Route::get('/', [AbsensiController::class, 'index'])->name('index');
+        Route::post('/sesi', [AbsensiController::class, 'storeSesi'])->name('sesi.store');
+        Route::patch('/pengaturan-wifi', [AbsensiController::class, 'updateWifi'])->name('wifi.update');
+        Route::get('/sesi/{sesi}', [AbsensiController::class, 'show'])->name('sesi.show');
+        Route::post('/sesi/{sesi}/hadir', [AbsensiController::class, 'hadir'])->name('hadir');
+        Route::post('/sesi/{sesi}/manual', [AbsensiController::class, 'catatManual'])->name('manual');
+        Route::patch('/sesi/{sesi}/toggle', [AbsensiController::class, 'toggleSesi'])->name('sesi.toggle');
+    });
 });

@@ -12,23 +12,54 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-dvh flex-col">
-    <header class="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur">
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 text-[var(--ink)] no-underline">
-                <img
-                    src="{{ asset('images/logo-biro-ti.jpg') }}"
-                    alt="Logo Biro TI"
-                    class="h-12 w-12 shrink-0 rounded-full border border-[var(--line)] bg-white object-cover shadow-sm"
-                >
-                <div>
-                    <p class="text-sm font-bold leading-tight text-[var(--navy)]">Portal Organisasi &amp; Biro</p>
-                    <p class="text-xs text-[var(--ink-muted)]">
-                        Periode {{ auth()->user()->periode_aktif ?? '2026/2027' }}
-                    </p>
-                </div>
-            </a>
+    <header class="sticky top-0 z-20 border-b border-[var(--line)] bg-white/95 backdrop-blur">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div class="flex flex-wrap items-center gap-5">
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-3 text-[var(--ink)] no-underline">
+                    <img
+                        src="{{ asset('images/logo-biro-ti.jpg') }}"
+                        alt="Logo Biro TI"
+                        class="h-12 w-12 shrink-0 rounded-full border border-[var(--line)] bg-white object-cover shadow-sm"
+                    >
+                    <div>
+                        <p class="text-sm font-bold leading-tight text-[var(--navy)]">Portal Organisasi &amp; Biro</p>
+                        <p class="text-xs text-[var(--ink-muted)]">
+                            Periode {{ auth()->user()->periode_aktif ?? '2026/2027' }}
+                        </p>
+                    </div>
+                </a>
 
-            <nav aria-label="Menu pengguna" class="flex flex-wrap items-center gap-3">
+                <nav aria-label="Navigasi utama" class="flex items-center gap-1.5">
+                    <a
+                        href="{{ route('dashboard') }}"
+                        @class([
+                            'rounded-xl px-3.5 py-2 text-xs font-semibold no-underline transition-colors',
+                            'bg-[#0082FF]/10 text-[#0060BF]' => request()->routeIs('dashboard*'),
+                            'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('dashboard*'),
+                        ])
+                    >
+                        Beranda
+                    </a>
+
+                    <a
+                        href="{{ route('absensi.index') }}"
+                        @class([
+                            'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold no-underline transition-colors',
+                            'bg-[#0082FF]/10 text-[#0060BF]' => request()->routeIs('absensi.*'),
+                            'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('absensi.*'),
+                        ])
+                    >
+                        <span>Presensi</span>
+                        @if (($navBelumAbsenCount ?? 0) > 0)
+                            <span class="font-mono-num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FF6600] px-1.5 text-[11px] font-bold text-white">
+                                {{ $navBelumAbsenCount }}
+                            </span>
+                        @endif
+                    </a>
+                </nav>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
                 <div class="rounded-xl bg-[var(--surface-muted)] px-3 py-1.5 text-left sm:text-right">
                     <p class="text-xs font-bold leading-tight text-[var(--navy)]">{{ auth()->user()->name }}</p>
                     <p class="text-[11px] text-[var(--ink-muted)]">
@@ -43,20 +74,36 @@
                     @csrf
                     <button
                         type="submit"
-                        class="cursor-pointer rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                        class="cursor-pointer rounded-xl border border-[var(--line)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[#0082FF] hover:text-[#0060BF]"
                     >
                         Keluar
                     </button>
                 </form>
-            </nav>
+            </div>
         </div>
     </header>
 
     <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        @if (session('status'))
+            <div role="status" class="mb-6 flex items-center justify-between gap-3 rounded-xl border border-[#0082FF]/25 bg-[#0082FF]/8 px-4 py-3 text-sm font-medium text-[#0060BF]">
+                <span>{{ session('status') }}</span>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div role="alert" class="mb-6 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
+                <ul class="list-disc space-y-0.5 pl-4">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         @yield('content')
     </main>
 
-    <footer class="border-t border-[var(--line)] bg-[var(--surface)] py-4">
+    <footer class="border-t border-[var(--line)] bg-white py-4">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-xs text-[var(--ink-muted)] sm:px-6">
             <span>Sistem Informasi Manajemen Organisasi &amp; Biro</span>
             <span class="font-mono-num rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-[11px]">

@@ -73,6 +73,43 @@ enum Peran: string
     }
 
     /**
+     * Semua orang wajib mengisi presensi kegiatan kecuali Superadmin (Pembimbing & Kaprodi).
+     */
+    public function wajibAbsen(): bool
+    {
+        return ! $this->isSuperadmin();
+    }
+
+    /**
+     * Daftar nilai string peran yang wajib mengisi presensi.
+     *
+     * @return list<string>
+     */
+    public static function nilaiWajibAbsen(): array
+    {
+        return array_values(array_map(
+            static fn (self $peran): string => $peran->value,
+            array_filter(self::cases(), static fn (self $peran): bool => $peran->wajibAbsen()),
+        ));
+    }
+
+    /**
+     * Ketua dan Sekretaris BHP dapat membuka/menutup sesi presensi, mencatat manual, dan mengatur toggle Wi-Fi.
+     */
+    public function bisaKelolaAbsensi(): bool
+    {
+        return in_array($this, [self::Ketua, self::BhpSekretaris], true);
+    }
+
+    /**
+     * Peran yang dapat melihat tabel rekap kehadiran (seluruh organisasi atau per divisinya).
+     */
+    public function bisaLihatRekapAbsensi(): bool
+    {
+        return $this !== self::Anggota;
+    }
+
+    /**
      * Status agenda yang sedang menunggu keputusan dari peran ini, jika ada.
      */
     public function statusAgendaGiliran(): ?string
