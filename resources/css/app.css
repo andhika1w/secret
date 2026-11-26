@@ -1,0 +1,78 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+:root {
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --surface-muted: #edf2f9;
+    --navy: #0b1f3a;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --line: #dce5f2;
+    --accent: #0082ff;
+    --accent-hover: #006ad1;
+    --accent-text: #0060bf;
+    --accent-soft: #e6f2ff;
+    --orange: #ff6600;
+    --orange-soft: #fff1e6;
+    --orange-text: #c2410c;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --radius: 12px;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+@layer base {
+    html,
+    body {
+        background-color: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        min-height: 100dvh;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+}
+
+.font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.card-portal {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 30px -15px rgba(11, 31, 58, 0.12);
+}
+
+.btn-primary {
+    background-color: var(--accent);
+    color: #ffffff;
+    border-radius: 10px;
+    transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-hover);
+}
+
+.btn-primary:active {
+    transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}

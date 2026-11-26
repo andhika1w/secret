@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Seeders;
+
+use App\Enums\Peran;
+use App\Models\Divisi;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+class OrganisasiSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $periode = '2026/2027';
+
+        $daftarDivisi = [
+            'PUBLIKA' => [
+                'nama' => 'Publika',
+                'deskripsi' => 'Publikasi, komunikasi media, dan dokumentasi kegiatan biro.',
+            ],
+            'HRP' => [
+                'nama' => 'HRP',
+                'deskripsi' => 'Human Resource & People: kaderisasi dan pengembangan anggota.',
+            ],
+            'FUNDRAISING' => [
+                'nama' => 'Fundraising',
+                'deskripsi' => 'Penggalangan dana, kewirausahaan, dan kemitraan biro.',
+            ],
+            'RITEK' => [
+                'nama' => 'Ritek',
+                'deskripsi' => 'Riset dan teknologi informasi biro.',
+            ],
+        ];
+
+        $divisiByKode = [];
+
+        foreach ($daftarDivisi as $kode => $detail) {
+            $divisiByKode[$kode] = Divisi::query()->updateOrCreate(
+                ['kode' => $kode],
+                [
+                    'nama' => $detail['nama'],
+                    'deskripsi' => $detail['deskripsi'],
+                    'aktif' => true,
+                ]
+            );
+        }
+
+        $password = Hash::make('password');
+
+        $akunBawaan = [
+            [
+                'email' => 'ketua@biro.ac.id',
+                'nim' => '2024010001',
+                'name' => 'Raka Pratama',
+                'peran' => Peran::Ketua,
+                'jabatan' => 'Ketua Umum',
+                'divisi_id' => null,
+                'akun_jabatan' => true,
+            ],
+            [
+                'email' => 'pembimbing@biro.ac.id',
+                'nim' => null,
+                'name' => 'Dr. Hendra Wijaya, M.Kom.',
+                'peran' => Peran::SuperadminPembimbing,
+                'jabatan' => 'Pembimbing Biro',
+                'divisi_id' => null,
+                'akun_jabatan' => true,
+            ],
+            [
+                'email' => 'kaprodi@biro.ac.id',
+                'nim' => null,
+                'name' => 'Prof. Siti Aminah, M.T.',
+                'peran' => Peran::SuperadminKaprodi,
+                'jabatan' => 'Kepala Program Studi',
+                'divisi_id' => null,
+                'akun_jabatan' => true,
+            ],
+            [
+                'email' => 'sekretaris@biro.ac.id',
+                'nim' => '2024010004',
+                'name' => 'Nadia Putri',
+                'peran' => Peran::BhpSekretaris,
+                'jabatan' => 'Sekretaris Umum',
+                'divisi_id' => null,
+                'akun_jabatan' => true,
+            ],
+            [
+                'email' => 'bendahara@biro.ac.id',
+                'nim' => '2024010005',
+                'name' => 'Bagas Saputra',
+                'peran' => Peran::BhpBendahara,
+                'jabatan' => 'Bendahara Umum',
+                'divisi_id' => null,
+                'akun_jabatan' => true,
+            ],
+            [
+                'email' => 'kadiv.publika@biro.ac.id',
+                'nim' => '2024010006',
+                'name' => 'Dimas Ardiansyah',
+                'peran' => Peran::KetuaDivisi,
+                'jabatan' => 'Ketua Divisi Publika',
+                'divisi_id' => $divisiByKode['PUBLIKA']->id,
+                'akun_jabatan' => true,
+            ],
+            [
+                'email' => 'kadiv.hrp@biro.ac.id',
+                'nim' => '2024010007',
+                'name' => 'Salsa Maharani',
+                'peran' => Peran::KetuaDivisi,
+                'jabatan' => 'Ketua Divisi HRP',
+                'divisi_id' => $divisiByKode['HRP']->id,
+                'akun_jabatan' => true,
+            ],
+            [
+                'email' => 'kadiv.fundraising@biro.ac.id',
+                'nim' => '2024010008',
+                'name' => 'Fajar Nugroho',
+                'peran' => Peran::KetuaDivisi,
+                'jabatan' => 'Ketua Divisi Fundraising',
+                'divisi_id' => $divisiByKode['FUNDRAISING']->id,
+                'akun_jabatan' => true,
+            ],
+            [
+                'email' => 'kadiv.ritek@biro.ac.id',
+                'nim' => '2024010009',
+                'name' => 'Kevin Wijaya',
+                'peran' => Peran::KetuaDivisi,
+                'jabatan' => 'Ketua Divisi Ritek',
+                'divisi_id' => $divisiByKode['RITEK']->id,
+                'akun_jabatan' => true,
+            ],
+            [
+                'email' => 'anggota@biro.ac.id',
+                'nim' => '2024010010',
+                'name' => 'Alya Rahmawati',
+                'peran' => Peran::Anggota,
+                'jabatan' => 'Anggota',
+                'divisi_id' => $divisiByKode['PUBLIKA']->id,
+                'akun_jabatan' => false,
+            ],
+        ];
+
+        foreach ($akunBawaan as $akun) {
+            User::query()->updateOrCreate(
+                ['email' => $akun['email']],
+                [
+                    'divisi_id' => $akun['divisi_id'],
+                    'name' => $akun['name'],
+                    'nim' => $akun['nim'],
+                    'password' => $password,
+                    'peran' => $akun['peran'],
+                    'jabatan' => $akun['jabatan'],
+                    'periode_aktif' => $periode,
+                    'akun_jabatan' => $akun['akun_jabatan'],
+                    'aktif' => true,
+                    'email_verified_at' => now(),
+                ]
+            );
+        }
+
+        DB::table('pengaturan_sistem')->upsert(
+            [
+                [
+                    'kunci' => 'absensi_wajib_wifi_kampus',
+                    'nilai' => '0',
+                    'keterangan' => 'Nonaktif selama pengembangan; aktifkan (1) saat produksi di Wi-Fi kampus.',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'kunci' => 'periode_kepengurusan_aktif',
+                    'nilai' => $periode,
+                    'keterangan' => 'Label periode kepengurusan berjalan.',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ],
+            ['kunci'],
+            ['nilai', 'keterangan', 'updated_at']
+        );
+    }
+}
