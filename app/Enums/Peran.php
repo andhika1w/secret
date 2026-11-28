@@ -122,4 +122,68 @@ enum Peran: string
             default => null,
         };
     }
+
+    /**
+     * Label kategori peran yang tampil di header sidebar.
+     */
+    public function kategoriSidebar(): string
+    {
+        return match ($this) {
+            self::SuperadminPembimbing, self::SuperadminKaprodi => 'Superadmin · Pengawas',
+            self::Ketua => 'Ketua Umum',
+            self::BhpSekretaris => 'BHP · Sekretaris',
+            self::BhpBendahara => 'BHP · Bendahara',
+            self::KetuaDivisi => 'Ketua Divisi',
+            self::Anggota => 'Anggota Organisasi',
+        };
+    }
+
+    /**
+     * Daftar modul pada sidebar sesuai hak akses masing-masing peran.
+     *
+     * @return list<array{label: string, keterangan: string, fase: string}>
+     */
+    public function modulSidebar(): array
+    {
+        return match ($this) {
+            self::SuperadminPembimbing, self::SuperadminKaprodi => [
+                ['label' => 'Evaluasi & Ganti Ketua', 'keterangan' => 'Masa jabatan / pelanggaran', 'fase' => 'Wewenang'],
+                ['label' => 'Persetujuan Berjenjang', 'keterangan' => 'Agenda, Proker & LPJ', 'fase' => 'Tahap 2/3'],
+                ['label' => 'Laporan Kas & Iuran', 'keterangan' => 'Tinjau & kunci periode', 'fase' => '1B'],
+                ['label' => 'Data Anggota & Divisi', 'keterangan' => 'Pantau seluruh divisi', 'fase' => '1A'],
+                ['label' => 'Log Aktivitas (Audit)', 'keterangan' => 'Riwayat snapshot pelaku', 'fase' => '1A'],
+            ],
+            self::Ketua => [
+                ['label' => 'Akun & Serah Terima', 'keterangan' => 'Kelola pengurus & anggota', 'fase' => '1A'],
+                ['label' => 'Struktur Divisi', 'keterangan' => 'Publika, HRP, Fundraising, Ritek', 'fase' => '1A'],
+                ['label' => 'Persetujuan Tahap 1', 'keterangan' => 'Agenda, Proker & LPJ', 'fase' => '1B'],
+                ['label' => 'Pengawasan Kas', 'keterangan' => 'Ringkasan & persetujuan kas', 'fase' => '1B'],
+                ['label' => 'Pengumuman & Arsip', 'keterangan' => 'Publikasi tingkat biro', 'fase' => 'Fase 2'],
+                ['label' => 'Log Aktivitas (Audit)', 'keterangan' => 'Jejak audit organisasi', 'fase' => '1A'],
+            ],
+            self::BhpSekretaris => [
+                ['label' => 'Kelola Struktur Divisi', 'keterangan' => 'Master divisi organisasi', 'fase' => '1A'],
+                ['label' => 'Data Anggota Biro', 'keterangan' => 'Biodata lintas divisi', 'fase' => '1A'],
+                ['label' => 'Verifikasi Agenda & Proker', 'keterangan' => 'Pemeriksaan berkas awal', 'fase' => '1B'],
+                ['label' => 'Pengumuman & Arsip Surat', 'keterangan' => 'Dokumen resmi biro', 'fase' => 'Fase 2'],
+            ],
+            self::BhpBendahara => [
+                ['label' => 'Transaksi Kas Organisasi', 'keterangan' => 'Pemasukan & pengeluaran', 'fase' => '1B'],
+                ['label' => 'Status Iuran Anggota', 'keterangan' => 'Verifikasi lunas/belum', 'fase' => '1B'],
+                ['label' => 'Rekap Anggaran Proker', 'keterangan' => 'Rencana & realisasi LPJ', 'fase' => '1B'],
+                ['label' => 'Arsip Bukti Kas', 'keterangan' => 'Lampiran transaksi', 'fase' => 'Fase 2'],
+            ],
+            self::KetuaDivisi => [
+                ['label' => 'Anggota Divisi Saya', 'keterangan' => 'Isolasi data per divisi', 'fase' => '1A'],
+                ['label' => 'Usulan Agenda Divisi', 'keterangan' => 'Ajukan jadwal kegiatan', 'fase' => '1A'],
+                ['label' => 'Proker & LPJ Divisi', 'keterangan' => 'Pengajuan berjenjang', 'fase' => '1B'],
+                ['label' => 'Pengumuman & Arsip Divisi', 'keterangan' => 'Khusus internal divisi', 'fase' => 'Fase 2'],
+            ],
+            self::Anggota => [
+                ['label' => 'Jadwal & Daftar Agenda', 'keterangan' => 'Kegiatan organisasi & divisi', 'fase' => '1A'],
+                ['label' => 'Status Iuran Saya', 'keterangan' => 'Riwayat iuran pribadi', 'fase' => '1B'],
+                ['label' => 'Pengumuman & Dokumen', 'keterangan' => 'Informasi & berkas publik', 'fase' => 'Fase 2'],
+            ],
+        };
+    }
 }
