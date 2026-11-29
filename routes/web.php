@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AbsensiController;
+use App\Http\Controllers\AnggotaDivisiController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Auth;
@@ -53,5 +54,19 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/sesi/{sesi}/hadir', [AbsensiController::class, 'hadir'])->name('hadir');
         Route::post('/sesi/{sesi}/manual', [AbsensiController::class, 'catatManual'])->name('manual');
         Route::patch('/sesi/{sesi}/toggle', [AbsensiController::class, 'toggleSesi'])->name('sesi.toggle');
+    });
+
+    Route::prefix('anggota-divisi')->name('anggota-divisi.')->group(function (): void {
+        Route::get('/', [AnggotaDivisiController::class, 'index'])->name('index');
+        Route::post('/divisi', [AnggotaDivisiController::class, 'storeDivisi'])->name('divisi.store');
+        Route::put('/divisi/{divisi}', [AnggotaDivisiController::class, 'updateDivisi'])->name('divisi.update');
+        Route::delete('/divisi/{divisi}', [AnggotaDivisiController::class, 'destroyDivisi'])->name('divisi.destroy');
+
+        Route::post('/anggota', [AnggotaDivisiController::class, 'storeAnggota'])->name('anggota.store');
+        Route::put('/anggota/{anggota}', [AnggotaDivisiController::class, 'updateAnggota'])->name('anggota.update');
+        Route::delete('/anggota/{anggota}', [AnggotaDivisiController::class, 'destroyAnggota'])->name('anggota.destroy');
+
+        Route::post('/persetujuan-hapus/{persetujuan}/setujui', [AnggotaDivisiController::class, 'setujuiHapusAnggota'])->name('hapus.setujui');
+        Route::post('/persetujuan-hapus/{persetujuan}/tolak', [AnggotaDivisiController::class, 'tolakHapusAnggota'])->name('hapus.tolak');
     });
 });

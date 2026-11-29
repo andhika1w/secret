@@ -10,6 +10,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script>
+        if (localStorage.getItem('biro_sidebar_closed') === '1') {
+            document.documentElement.classList.add('sidebar-desktop-closed');
+        }
+    </script>
 </head>
 <body class="min-h-dvh bg-[var(--bg)] text-[var(--ink)] lg:flex">
     @php
@@ -94,8 +99,9 @@
                 <button
                     type="button"
                     id="sidebar-close"
-                    aria-label="Tutup menu navigasi"
-                    class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)] lg:hidden"
+                    aria-label="Sembunyikan menu navigasi"
+                    title="Sembunyikan sidebar"
+                    class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]"
                 >
                     <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                         <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
@@ -171,6 +177,38 @@
                             </span>
                         @endif
                     </a>
+
+                    @if ($authPeran->bisaPantauAnggotaDanDivisi())
+                        <a
+                            href="{{ route('anggota-divisi.index') }}"
+                            @class([
+                                'flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold no-underline transition-colors',
+                                'bg-[#0082FF] text-white shadow-sm' => request()->routeIs('anggota-divisi.*'),
+                                'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('anggota-divisi.*'),
+                            ])
+                        >
+                            <span class="flex min-w-0 items-center gap-3">
+                                <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                                    <path d="M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM1.49 15.326a.78.78 0 0 1-.358-.442 3 3 0 0 1 4.308-3.516 6.484 6.484 0 0 0-1.905 3.959c-.023.222-.014.442.025.654a4.97 4.97 0 0 1-2.07-.655ZM16.44 15.98a4.97 4.97 0 0 0 2.07-.654.78.78 0 0 0 .357-.442 3 3 0 0 0-4.308-3.517 6.484 6.484 0 0 1 1.907 3.96 2.32 2.32 0 0 1-.026.654ZM18 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM5.304 16.19a.844.844 0 0 1-.277-.71 5 5 0 0 1 9.947 0 .843.843 0 0 1-.277.71A6.975 6.975 0 0 1 10 18a6.974 6.974 0 0 1-4.696-1.81Z" />
+                                </svg>
+                                <span class="truncate">Data Anggota &amp; Divisi</span>
+                            </span>
+
+                            @if (($navHapusAnggotaPendingCount ?? 0) > 0)
+                                <span class="font-mono-num inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#FF6600] px-1.5 text-[11px] font-bold text-white">
+                                    {{ $navHapusAnggotaPendingCount }}
+                                </span>
+                            @else
+                                <span @class([
+                                    'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold',
+                                    'bg-white/20 text-white' => request()->routeIs('anggota-divisi.*'),
+                                    'bg-[var(--surface-muted)] text-[var(--ink-muted)]' => ! request()->routeIs('anggota-divisi.*'),
+                                ])>
+                                    {{ $authPeran->bisaCrudAnggotaDanDivisi() ? 'CRUD' : 'Pantau' }}
+                                </span>
+                            @endif
+                        </a>
+                    @endif
                 </nav>
             </div>
 
@@ -239,7 +277,22 @@
     {{-- Kolom Konten Utama --}}
     <div class="flex min-w-0 flex-1 flex-col">
         <div class="hidden border-b border-[var(--line)] bg-white px-8 py-3.5 lg:flex lg:items-center lg:justify-between">
-            <p class="text-sm font-bold text-[var(--navy)]">@yield('title', 'Dashboard')</p>
+            <div class="flex items-center gap-3">
+                <button
+                    type="button"
+                    id="sidebar-desktop-toggle"
+                    aria-label="Sembunyikan atau tampilkan sidebar"
+                    aria-controls="app-sidebar"
+                    aria-expanded="true"
+                    title="Sembunyikan / Tampilkan sidebar"
+                    class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink-muted)] transition-colors hover:border-[#0082FF] hover:text-[#0060BF]"
+                >
+                    <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M2 4.75A.75.75 0 0 1 2.75 4h14.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 4.75Zm0 5A.75.75 0 0 1 2.75 9h14.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 9.75Zm0 5a.75.75 0 0 1 .75-.75h14.5a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+                <p class="text-sm font-bold text-[var(--navy)]">@yield('title', 'Dashboard')</p>
+            </div>
             <div class="flex items-center gap-2.5 text-xs">
                 <span class="rounded-lg bg-[#0082FF]/10 px-2.5 py-1 font-semibold text-[#0060BF]">
                     {{ $authUser->labelJabatan() }}
@@ -290,12 +343,14 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            const root = document.documentElement;
             const sidebar = document.getElementById('app-sidebar');
             const backdrop = document.getElementById('sidebar-backdrop');
             const openBtn = document.getElementById('sidebar-open');
             const closeBtn = document.getElementById('sidebar-close');
+            const desktopToggleBtn = document.getElementById('sidebar-desktop-toggle');
 
-            function setSidebarOpen(isOpen) {
+            function setMobileSidebarOpen(isOpen) {
                 if (!sidebar || !backdrop) {
                     return;
                 }
@@ -304,21 +359,43 @@
                 openBtn?.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             }
 
+            function syncDesktopToggleAria() {
+                const isClosed = root.classList.contains('sidebar-desktop-closed');
+                desktopToggleBtn?.setAttribute('aria-expanded', isClosed ? 'false' : 'true');
+            }
+
+            function setDesktopSidebarClosed(isClosed) {
+                root.classList.toggle('sidebar-desktop-closed', isClosed);
+                localStorage.setItem('biro_sidebar_closed', isClosed ? '1' : '0');
+                syncDesktopToggleAria();
+            }
+
+            syncDesktopToggleAria();
+
             openBtn?.addEventListener('click', function () {
-                setSidebarOpen(true);
+                setMobileSidebarOpen(true);
             });
 
             closeBtn?.addEventListener('click', function () {
-                setSidebarOpen(false);
+                if (window.innerWidth >= 1024) {
+                    setDesktopSidebarClosed(true);
+                } else {
+                    setMobileSidebarOpen(false);
+                }
+            });
+
+            desktopToggleBtn?.addEventListener('click', function () {
+                const willClose = !root.classList.contains('sidebar-desktop-closed');
+                setDesktopSidebarClosed(willClose);
             });
 
             backdrop?.addEventListener('click', function () {
-                setSidebarOpen(false);
+                setMobileSidebarOpen(false);
             });
 
             document.addEventListener('keydown', function (event) {
                 if (event.key === 'Escape') {
-                    setSidebarOpen(false);
+                    setMobileSidebarOpen(false);
                 }
             });
         });

@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Enums\Peran;
+use App\Models\Persetujuan;
 use App\Models\SesiAbsensi;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -28,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.app', static function ($view): void {
             $user = Auth::user();
             $jumlahBelumAbsen = 0;
+            $jumlahHapusAnggotaPending = 0;
 
             if ($user !== null && $user->peran->wajibAbsen() && Schema::hasTable('sesi_absensi')) {
                 $jumlahBelumAbsen = SesiAbsensi::query()
@@ -43,7 +46,16 @@ class AppServiceProvider extends ServiceProvider
                     ->count();
             }
 
+            if ($user !== null && $user->peran->isSuperadmin() && Schema::hasTable('persetujuan')) {
+                $jumlahHapusAnggotaPending = Persetujuan::query()
+                    ->where('persetujuanable_type', User::class)
+                    ->where('tahap', 'hapus_anggota')
+                    ->where('keputusan', 'menunggu')
+                    ->count();
+            }
+
             $view->with('navBelumAbsenCount', $jumlahBelumAbsen);
+            $view->with('navHapusAnggotaPendingCount', $jumlahHapusAnggotaPending);
         });
     }
 }

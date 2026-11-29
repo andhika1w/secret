@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -50,11 +51,42 @@ class User extends Authenticatable
     }
 
     /**
+     * @return MorphOne<Persetujuan, $this>
+     */
+    public function permintaanHapusMenunggu(): MorphOne
+    {
+        return $this->morphOne(Persetujuan::class, 'persetujuanable')
+            ->where('tahap', 'hapus_anggota')
+            ->where('keputusan', 'menunggu')
+            ->latestOfMany();
+    }
+
+    /**
      * Label jabatan tampil: kolom jabatan jika diisi, atau label bawaan peran.
      */
     public function labelJabatan(): string
     {
         return $this->jabatan ?: $this->peran->label();
+    }
+
+    /**
+     * Mengambil tahun masuk (angkatan) dari format NIM seperti f11.2026.00213 atau 2024010001.
+     */
+    public function tahunAngkatan(): ?string
+    {
+        if ($this->nim === null || trim($this->nim) === '') {
+            return null;
+        }
+
+        if (preg_match('/^[a-zA-Z]\d{2}\.(\d{4})\.\d+$/', trim($this->nim), $matches) === 1) {
+            return $matches[1];
+        }
+
+        if (preg_match('/^(\d{4})/', trim($this->nim), $matches) === 1) {
+            return $matches[1];
+        }
+
+        return null;
     }
 
     /**

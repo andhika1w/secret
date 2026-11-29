@@ -56,7 +56,7 @@ class OrganisasiSeeder extends Seeder
         $akunBawaan = [
             [
                 'email' => 'ketua@biro.ac.id',
-                'nim' => '2024010001',
+                'nim' => 'f11.2024.00012',
                 'name' => 'Raka Pratama',
                 'peran' => Peran::Ketua,
                 'jabatan' => 'Ketua Umum',
@@ -83,7 +83,7 @@ class OrganisasiSeeder extends Seeder
             ],
             [
                 'email' => 'sekretaris@biro.ac.id',
-                'nim' => '2024010004',
+                'nim' => 'f11.2024.00034',
                 'name' => 'Nadia Putri',
                 'peran' => Peran::BhpSekretaris,
                 'jabatan' => 'Sekretaris Umum',
@@ -92,7 +92,7 @@ class OrganisasiSeeder extends Seeder
             ],
             [
                 'email' => 'bendahara@biro.ac.id',
-                'nim' => '2024010005',
+                'nim' => 'f11.2024.00051',
                 'name' => 'Bagas Saputra',
                 'peran' => Peran::BhpBendahara,
                 'jabatan' => 'Bendahara Umum',
@@ -101,7 +101,7 @@ class OrganisasiSeeder extends Seeder
             ],
             [
                 'email' => 'kadiv.publika@biro.ac.id',
-                'nim' => '2024010006',
+                'nim' => 'f11.2025.00108',
                 'name' => 'Dimas Ardiansyah',
                 'peran' => Peran::KetuaDivisi,
                 'jabatan' => 'Ketua Divisi Publika',
@@ -110,7 +110,7 @@ class OrganisasiSeeder extends Seeder
             ],
             [
                 'email' => 'kadiv.hrp@biro.ac.id',
-                'nim' => '2024010007',
+                'nim' => 'f11.2025.00119',
                 'name' => 'Salsa Maharani',
                 'peran' => Peran::KetuaDivisi,
                 'jabatan' => 'Ketua Divisi HRP',
@@ -119,7 +119,7 @@ class OrganisasiSeeder extends Seeder
             ],
             [
                 'email' => 'kadiv.fundraising@biro.ac.id',
-                'nim' => '2024010008',
+                'nim' => 'f11.2025.00142',
                 'name' => 'Fajar Nugroho',
                 'peran' => Peran::KetuaDivisi,
                 'jabatan' => 'Ketua Divisi Fundraising',
@@ -128,7 +128,7 @@ class OrganisasiSeeder extends Seeder
             ],
             [
                 'email' => 'kadiv.ritek@biro.ac.id',
-                'nim' => '2024010009',
+                'nim' => 'f11.2025.00167',
                 'name' => 'Kevin Wijaya',
                 'peran' => Peran::KetuaDivisi,
                 'jabatan' => 'Ketua Divisi Ritek',
@@ -137,7 +137,7 @@ class OrganisasiSeeder extends Seeder
             ],
             [
                 'email' => 'anggota@biro.ac.id',
-                'nim' => '2024010010',
+                'nim' => 'f11.2026.00213',
                 'name' => 'Alya Rahmawati',
                 'peran' => Peran::Anggota,
                 'jabatan' => 'Anggota',

@@ -73,6 +73,51 @@ enum Peran: string
     }
 
     /**
+     * Superadmin dan Ketua dapat melakukan CRUD Data Anggota & Divisi.
+     */
+    public function bisaCrudAnggotaDanDivisi(): bool
+    {
+        return $this->isSuperadmin() || $this === self::Ketua;
+    }
+
+    /**
+     * Seluruh pengurus (kecuali Anggota) dapat memantau halaman Data Anggota & Divisi.
+     */
+    public function bisaPantauAnggotaDanDivisi(): bool
+    {
+        return $this !== self::Anggota;
+    }
+
+    /**
+     * Daftar peran yang dapat dibuat/diubah oleh aktor.
+     *
+     * @return list<self>
+     */
+    public function peranYangDapatDikelola(): array
+    {
+        if ($this->isSuperadmin()) {
+            return [
+                self::Ketua,
+                self::BhpSekretaris,
+                self::BhpBendahara,
+                self::KetuaDivisi,
+                self::Anggota,
+            ];
+        }
+
+        if ($this === self::Ketua) {
+            return [
+                self::BhpSekretaris,
+                self::BhpBendahara,
+                self::KetuaDivisi,
+                self::Anggota,
+            ];
+        }
+
+        return [];
+    }
+
+    /**
      * Semua orang wajib mengisi presensi kegiatan kecuali Superadmin (Pembimbing & Kaprodi).
      */
     public function wajibAbsen(): bool
