@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Presensi & Agenda')
+@section('title', 'Presensi')
 
 @section('content')
     <div class="space-y-5 sm:space-y-6">
@@ -31,11 +31,19 @@
                         Presensi &amp; Sesi Kehadiran
                     </h1>
                     <p class="mt-1 text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
-                        Diisi oleh seluruh pengurus dan anggota aktif kecuali Superadmin.
+                        Diisi oleh seluruh pengurus dan anggota aktif kecuali Superadmin. Pengelolaan jadwal kegiatan kini tersedia di halaman
+                        <a href="{{ route('agenda.index') }}" class="font-semibold text-[#0060BF] no-underline hover:underline">Agenda</a>.
                     </p>
                 </div>
 
-                <div class="flex shrink-0 items-center gap-2">
+                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                    <a
+                        href="{{ route('agenda.index') }}"
+                        class="inline-flex h-9 items-center rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--ink)] no-underline transition-colors hover:border-[#0082FF] hover:text-[#0060BF]"
+                    >
+                        Buka Agenda &rarr;
+                    </a>
+
                     <span @class([
                         'inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold',
                         'border-[#FF6600]/30 bg-[#FFF7F0] text-[#C2410C]' => $wifiGlobalAktif,
@@ -88,20 +96,32 @@
                         @foreach ($sesiSedangDibuka as $sesiAktif)
                             @php
                                 $catatanSaya = $absensiSayaBySesi->get($sesiAktif->id);
+                                $divisiAktif = $sesiAktif->divisiEfektif();
+                                $lokasiAktif = $sesiAktif->lokasiTampil();
                             @endphp
                             <article class="flex flex-col justify-between gap-4 rounded-xl border border-[var(--line)] bg-[var(--bg)]/60 p-4 sm:p-5">
                                 <div class="space-y-1.5">
                                     <div class="flex items-center justify-between gap-2">
-                                        <span class="truncate rounded-md bg-[#0082FF]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#0060BF]">
-                                            {{ $sesiAktif->agenda->divisi ? 'Divisi '.$sesiAktif->agenda->divisi->nama : 'Seluruh Anggota' }}
-                                        </span>
+                                        <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+                                            <span class="truncate rounded-md bg-[#0082FF]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#0060BF]">
+                                                {{ $divisiAktif ? 'Divisi '.$divisiAktif->nama : 'Seluruh Anggota' }}
+                                            </span>
+                                            @if ($sesiAktif->agenda !== null)
+                                                <span class="rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-muted)]">
+                                                    Agenda Terkait
+                                                </span>
+                                            @endif
+                                        </div>
                                         <span class="font-mono-num shrink-0 whitespace-nowrap text-xs font-medium text-[var(--ink-muted)]">
                                             {{ $sesiAktif->waktu_buka?->format('H:i') }}&ndash;{{ $sesiAktif->waktu_tutup?->format('H:i') }} WIB
                                         </span>
                                     </div>
-                                    <h3 class="text-base font-bold leading-snug text-[var(--ink)]">{{ $sesiAktif->agenda->judul }}</h3>
+                                    <h3 class="text-base font-bold leading-snug text-[var(--ink)]">{{ $sesiAktif->judulTampil() }}</h3>
                                     <p class="text-xs text-[var(--ink-muted)]">
-                                        {{ $sesiAktif->judul_sesi }} &middot; {{ $sesiAktif->agenda->lokasi }}
+                                        {{ $sesiAktif->judul_sesi }}
+                                        @if ($lokasiAktif)
+                                            &middot; {{ $lokasiAktif }}
+                                        @endif
                                     </p>
                                 </div>
 
@@ -149,10 +169,15 @@
 
         {{-- Panel Pengelolaan Sesi & Wi-Fi Kampus (Khusus Ketua & Sekretaris BHP) --}}
         @if ($bisaKelola)
+            @php
+                $adaPrefillAgenda = $prefillAgendaId !== null && $daftarAgenda->contains('id', $prefillAgendaId);
+                $modeSesiAwal = old('mode_sesi', $adaPrefillAgenda ? 'agenda' : 'mandiri');
+                $panelSesiTerbuka = $adaPrefillAgenda || $errors->hasAny(['agenda_id', 'judul_sesi', 'lokasi', 'waktu_buka', 'waktu_tutup']);
+            @endphp
             <section class="grid gap-5 lg:grid-cols-12">
                 <details
                     class="group rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm sm:p-6 lg:col-span-7"
-                    @if ($errors->hasAny(['judul_agenda', 'lokasi_agenda', 'agenda_id', 'judul_sesi', 'waktu_buka', 'waktu_tutup'])) open @endif
+                    @if ($panelSesiTerbuka) open @endif
                 >
                     <summary class="flex cursor-pointer list-none items-center justify-between gap-3">
                         <div class="flex min-w-0 items-center gap-3">
@@ -163,7 +188,7 @@
                             </span>
                             <div class="min-w-0">
                                 <h2 class="text-sm font-bold text-[var(--ink)] sm:text-base">Buka Sesi Presensi Baru</h2>
-                                <p class="truncate text-xs text-[var(--ink-muted)]">Buat agenda baru atau pilih agenda terdaftar</p>
+                                <p class="truncate text-xs text-[var(--ink-muted)]">Buka sesi presensi mandiri atau kaitkan ke agenda terdaftar</p>
                             </div>
                         </div>
                         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-muted)] text-[var(--ink-muted)] transition-transform group-open:rotate-180">
@@ -175,42 +200,20 @@
 
                     <form method="POST" action="{{ route('absensi.sesi.store') }}" class="mt-5 space-y-4 border-t border-[var(--line)] pt-5">
                         @csrf
-                        <input type="hidden" name="mode_agenda" id="mode_agenda" value="{{ old('mode_agenda', 'baru') }}">
+                        <input type="hidden" name="mode_sesi" id="mode_sesi" value="{{ $modeSesiAwal }}">
 
                         <div class="inline-flex rounded-xl bg-[var(--surface-muted)] p-1">
-                            <button type="button" data-mode="baru" class="tab-mode cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold">
-                                Agenda Baru
+                            <button type="button" data-mode="mandiri" class="tab-mode cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold">
+                                Sesi Mandiri
                             </button>
                             @if ($daftarAgenda->isNotEmpty())
-                                <button type="button" data-mode="pilih" class="tab-mode cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold">
-                                    Agenda Terdaftar
+                                <button type="button" data-mode="agenda" class="tab-mode cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold">
+                                    Kaitkan ke Agenda (Opsional)
                                 </button>
                             @endif
                         </div>
 
-                        <div id="panel-agenda-baru" class="grid gap-4 sm:grid-cols-2">
-                            <div class="sm:col-span-2">
-                                <label for="judul_agenda" class="field-label">Judul Kegiatan / Agenda</label>
-                                <input
-                                    id="judul_agenda"
-                                    name="judul_agenda"
-                                    type="text"
-                                    value="{{ old('judul_agenda') }}"
-                                    placeholder="Contoh: Rapat Evaluasi Bulanan Biro TI"
-                                    class="field-input"
-                                >
-                            </div>
-                            <div>
-                                <label for="lokasi_agenda" class="field-label">Lokasi</label>
-                                <input
-                                    id="lokasi_agenda"
-                                    name="lokasi_agenda"
-                                    type="text"
-                                    value="{{ old('lokasi_agenda') }}"
-                                    placeholder="Ruang Sekretariat / Lab TI"
-                                    class="field-input"
-                                >
-                            </div>
+                        <div id="panel-sesi-mandiri" class="grid gap-4 sm:grid-cols-2">
                             <div>
                                 <label for="divisi_id" class="field-label">Cakupan Peserta</label>
                                 <select id="divisi_id" name="divisi_id" class="field-input">
@@ -222,14 +225,34 @@
                                     @endforeach
                                 </select>
                             </div>
+                            <div>
+                                <label for="lokasi" class="field-label">Lokasi (Opsional)</label>
+                                <input
+                                    id="lokasi"
+                                    name="lokasi"
+                                    type="text"
+                                    maxlength="200"
+                                    value="{{ old('lokasi') }}"
+                                    placeholder="Ruang Sekretariat / Lab TI"
+                                    class="field-input"
+                                >
+                            </div>
                         </div>
 
                         @if ($daftarAgenda->isNotEmpty())
-                            <div id="panel-agenda-pilih" class="hidden">
-                                <label for="agenda_id" class="field-label">Pilih Agenda</label>
+                            <div id="panel-sesi-agenda" class="hidden space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="agenda_id" class="field-label mb-0">Pilih Agenda Terdaftar</label>
+                                    <a href="{{ route('agenda.index') }}" class="text-xs font-semibold text-[#0060BF] no-underline hover:underline">
+                                        Kelola Agenda &rarr;
+                                    </a>
+                                </div>
                                 <select id="agenda_id" name="agenda_id" class="field-input">
                                     @foreach ($daftarAgenda as $agendaItem)
-                                        <option value="{{ $agendaItem->id }}" @selected((int) old('agenda_id') === $agendaItem->id)>
+                                        <option
+                                            value="{{ $agendaItem->id }}"
+                                            @selected((int) old('agenda_id', $prefillAgendaId ?? 0) === $agendaItem->id)
+                                        >
                                             {{ $agendaItem->judul }} ({{ $agendaItem->waktu_mulai?->format('d M Y') }})
                                         </option>
                                     @endforeach
@@ -364,7 +387,7 @@
             <div class="flex items-start justify-between gap-3 border-b border-[var(--line)] pb-4">
                 <div class="min-w-0">
                     <h2 class="text-base font-bold text-[var(--ink)]">Daftar Sesi Presensi</h2>
-                    <p class="mt-0.5 text-xs text-[var(--ink-muted)]">Riwayat sesi kegiatan beserta status kehadiran.</p>
+                    <p class="mt-0.5 text-xs text-[var(--ink-muted)]">Riwayat sesi presensi beserta status kehadiran.</p>
                 </div>
                 <span class="font-mono-num shrink-0 whitespace-nowrap rounded-lg bg-[var(--surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-muted)]">
                     {{ $daftarSesi->count() }} sesi
@@ -381,6 +404,8 @@
                         @php
                             $catatan = $absensiSayaBySesi->get($sesi->id);
                             $terbuka = $sesi->sedangBerlangsung();
+                            $divisiSesi = $sesi->divisiEfektif();
+                            $lokasiSesi = $sesi->lokasiTampil();
                         @endphp
                         <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
                             <div class="min-w-0 space-y-1">
@@ -398,8 +423,13 @@
                                         {{ $terbuka ? 'Dibuka' : 'Ditutup' }}
                                     </span>
                                     <span class="rounded-md bg-[#0082FF]/10 px-2 py-0.5 text-[11px] font-semibold text-[#0060BF]">
-                                        {{ $sesi->agenda->divisi ? 'Divisi '.$sesi->agenda->divisi->nama : 'Global' }}
+                                        {{ $divisiSesi ? 'Divisi '.$divisiSesi->nama : 'Global' }}
                                     </span>
+                                    @if ($sesi->agenda !== null)
+                                        <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                                            Terkait Agenda
+                                        </span>
+                                    @endif
                                     @if ($sesi->kode_token && $bisaKelola)
                                         <span class="font-mono-num rounded-md bg-[#FF6600]/10 px-2 py-0.5 text-[11px] font-semibold text-[#C2410C]">
                                             Token: {{ $sesi->kode_token }}
@@ -408,11 +438,16 @@
                                 </div>
 
                                 <p class="text-sm font-bold text-[var(--ink)]">
-                                    {{ $sesi->agenda->judul }}
-                                    <span class="font-normal text-[var(--ink-muted)]">&mdash; {{ $sesi->judul_sesi }}</span>
+                                    {{ $sesi->judulTampil() }}
+                                    @if ($sesi->agenda !== null)
+                                        <span class="font-normal text-[var(--ink-muted)]">&mdash; {{ $sesi->judul_sesi }}</span>
+                                    @endif
                                 </p>
                                 <p class="font-mono-num text-xs text-[var(--ink-muted)]">
                                     {{ $sesi->waktu_buka?->format('d M Y, H:i') }}&ndash;{{ $sesi->waktu_tutup?->format('H:i') }} WIB
+                                    @if ($lokasiSesi)
+                                        &middot; {{ $lokasiSesi }}
+                                    @endif
                                     &middot; {{ $sesi->hadir_count }} hadir
                                 </p>
                             </div>
@@ -449,9 +484,9 @@
     @if ($bisaKelola)
         <script>
             document.addEventListener('DOMContentLoaded', function () {
-                const modeInput = document.getElementById('mode_agenda');
-                const panelBaru = document.getElementById('panel-agenda-baru');
-                const panelPilih = document.getElementById('panel-agenda-pilih');
+                const modeInput = document.getElementById('mode_sesi');
+                const panelMandiri = document.getElementById('panel-sesi-mandiri');
+                const panelAgenda = document.getElementById('panel-sesi-agenda');
                 const tabs = document.querySelectorAll('.tab-mode');
 
                 function syncMode(mode) {
@@ -459,8 +494,8 @@
                         return;
                     }
                     modeInput.value = mode;
-                    panelBaru?.classList.toggle('hidden', mode !== 'baru');
-                    panelPilih?.classList.toggle('hidden', mode !== 'pilih');
+                    panelMandiri?.classList.toggle('hidden', mode !== 'mandiri');
+                    panelAgenda?.classList.toggle('hidden', mode !== 'agenda');
                     tabs.forEach(function (btn) {
                         const active = btn.getAttribute('data-mode') === mode;
                         btn.className = active
@@ -471,11 +506,11 @@
 
                 tabs.forEach(function (btn) {
                     btn.addEventListener('click', function () {
-                        syncMode(btn.getAttribute('data-mode') || 'baru');
+                        syncMode(btn.getAttribute('data-mode') || 'mandiri');
                     });
                 });
 
-                syncMode(modeInput?.value || 'baru');
+                syncMode(modeInput?.value || 'mandiri');
             });
         </script>
     @endif

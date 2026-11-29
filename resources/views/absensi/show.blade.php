@@ -41,8 +41,13 @@
                             {{ $sesi->sedangBerlangsung() ? 'Sesi Sedang Berlangsung' : 'Sesi Tidak Aktif / Selesai' }}
                         </span>
                         <span class="rounded-full bg-[#0082FF]/10 px-3 py-1 text-xs font-semibold text-[#0060BF]">
-                            {{ $sesi->agenda->divisi ? 'Divisi '.$sesi->agenda->divisi->nama : 'Seluruh Organisasi' }}
+                            {{ $sesi->divisiEfektif() ? 'Divisi '.$sesi->divisiEfektif()->nama : 'Seluruh Organisasi' }}
                         </span>
+                        @if ($sesi->agenda !== null)
+                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                                Terkait Agenda
+                            </span>
+                        @endif
                         @if ($wifiWajibAktif)
                             <span class="rounded-full bg-[#FF6600]/10 px-3 py-1 text-xs font-semibold text-[#C2410C]">
                                 Wajib Wi-Fi Kampus
@@ -51,10 +56,13 @@
                     </div>
 
                     <h1 class="mt-2 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
-                        {{ $sesi->agenda->judul }}
+                        {{ $sesi->judulTampil() }}
                     </h1>
                     <p class="mt-1 text-sm text-[var(--ink-muted)]">
-                        {{ $sesi->judul_sesi }} &middot; Lokasi: {{ $sesi->agenda->lokasi }}
+                        {{ $sesi->judul_sesi }}
+                        @if ($sesi->lokasiTampil())
+                            &middot; Lokasi: {{ $sesi->lokasiTampil() }}
+                        @endif
                         &middot; <span class="font-mono-num">{{ $sesi->waktu_buka?->format('d M Y H:i') }} &ndash; {{ $sesi->waktu_tutup?->format('H:i') }} WIB</span>
                     </p>
                 </div>

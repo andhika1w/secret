@@ -85,10 +85,10 @@
             </div>
         </section>
 
-        {{-- Konten Utama 2 Kolom --}}
-        <section class="grid gap-6 lg:grid-cols-12">
-            {{-- Daftar Anggota Divisi --}}
-            <div class="rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm lg:col-span-7">
+        @include('agenda._kalender-dashboard')
+
+        {{-- Daftar Anggota Divisi --}}
+        <section class="rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-4">
                     <div>
                         <h2 class="text-base font-bold text-[var(--ink)]">Anggota Divisi {{ $user->divisi?->nama ?? '' }}</h2>
@@ -127,50 +127,6 @@
                         @endforeach
                     </div>
                 @endif
-            </div>
-
-            {{-- Ruang Kerja & Alur Persetujuan --}}
-            <div class="space-y-4 rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm lg:col-span-5">
-                <div class="border-b border-[var(--line)] pb-4">
-                    <h2 class="text-base font-bold text-[var(--ink)]">Ruang Kerja Divisi</h2>
-                    <p class="text-xs text-[var(--ink-muted)]">Modul yang akan aktif bertahap sesuai fase rilis.</p>
-                </div>
-
-                <div class="space-y-3">
-                    <div class="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg)]/60 p-3.5">
-                        <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0082FF] text-xs font-bold text-white">1</span>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="text-sm font-semibold text-[var(--ink)]">Usulan Agenda Divisi</p>
-                                <span class="rounded-md bg-[#0082FF]/10 px-2 py-0.5 text-[11px] font-semibold text-[#0060BF]">Rilis 1A</span>
-                            </div>
-                            <p class="mt-0.5 text-xs text-[var(--ink-muted)]">Ajukan kegiatan divisi untuk diverifikasi BHP dan disetujui berjenjang.</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg)]/60 p-3.5">
-                        <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FF6600] text-xs font-bold text-white">2</span>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="text-sm font-semibold text-[var(--ink)]">Program Kerja &amp; LPJ</p>
-                                <span class="rounded-md bg-[#FF6600]/12 px-2 py-0.5 text-[11px] font-semibold text-[#C2410C]">Rilis 1B</span>
-                            </div>
-                            <p class="mt-0.5 text-xs text-[var(--ink-muted)]">Susun proker divisi dan unggah LPJ setelah proker disetujui Kaprodi.</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg)]/60 p-3.5">
-                        <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0082FF] text-xs font-bold text-white">3</span>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="text-sm font-semibold text-[var(--ink)]">Pengumuman &amp; Arsip Divisi</p>
-                                <span class="rounded-md bg-[#0082FF]/10 px-2 py-0.5 text-[11px] font-semibold text-[#0060BF]">Fase 2</span>
-                            </div>
-                            <p class="mt-0.5 text-xs text-[var(--ink-muted)]">Bagikan informasi dan dokumen internal khusus anggota divisi.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </section>
     </div>
 @endsection

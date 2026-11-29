@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AbsensiController;
+use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AnggotaDivisiController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
@@ -88,6 +89,13 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/{pengumuman}', [PengumumanController::class, 'destroy'])->whereNumber('pengumuman')->name('destroy');
         Route::post('/{pengumuman}/pulihkan', [PengumumanController::class, 'pulihkan'])->whereNumber('pengumuman')->name('restore');
         Route::get('/{pengumuman}/lampiran', [PengumumanController::class, 'unduhLampiran'])->whereNumber('pengumuman')->name('lampiran');
+    });
+
+    Route::prefix('agenda')->name('agenda.')->group(function (): void {
+        Route::get('/', [AgendaController::class, 'index'])->name('index');
+        Route::post('/', [AgendaController::class, 'store'])->name('store');
+        Route::put('/{agenda}', [AgendaController::class, 'update'])->whereNumber('agenda')->name('update');
+        Route::delete('/{agenda}', [AgendaController::class, 'destroy'])->whereNumber('agenda')->name('destroy');
     });
 
     Route::prefix('profil')->name('profil.')->group(function (): void {

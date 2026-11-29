@@ -257,7 +257,13 @@
             <div class="border-b border-[var(--line)] pb-4">
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <h2 class="text-base font-bold text-[var(--ink)]">Daftar Anggota &amp; Pengurus</h2>
+                        <h2 class="text-base font-bold text-[var(--ink)]">
+                            @if (in_array($user->peran, [\App\Enums\Peran::KetuaDivisi, \App\Enums\Peran::Anggota], true))
+                                Daftar Anggota
+                            @else
+                                Data Anggota &amp; Pengurus
+                            @endif
+                        </h2>
                         <p class="mt-0.5 text-xs text-[var(--ink-muted)]">
                             @if ($isSuperadmin)
                                 kaprodi atau pembimbing biro dapat merubah data dan menghapus data secara langsung.

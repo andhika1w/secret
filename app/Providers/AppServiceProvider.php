@@ -37,11 +37,7 @@ class AppServiceProvider extends ServiceProvider
             if ($user !== null && $user->peran->wajibAbsen() && Schema::hasTable('sesi_absensi')) {
                 $jumlahBelumAbsen = SesiAbsensi::query()
                     ->sedangDibuka()
-                    ->whereHas('agenda', static function (Builder $q) use ($user): void {
-                        if (in_array($user->peran, [Peran::KetuaDivisi, Peran::Anggota], true)) {
-                            $q->whereNull('divisi_id')->orWhere('divisi_id', $user->divisi_id);
-                        }
-                    })
+                    ->terlihatOleh($user)
                     ->whereDoesntHave('absensi', static function (Builder $q) use ($user): void {
                         $q->where('user_id', $user->id);
                     })

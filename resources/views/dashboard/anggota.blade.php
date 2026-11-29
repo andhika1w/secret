@@ -45,5 +45,7 @@
                 <p class="mt-2 text-base font-bold text-[var(--ink)]">Menunggu modul kas</p>
             </div>
         </section>
+
+        @include('agenda._kalender-dashboard')
     </div>
 @endsection

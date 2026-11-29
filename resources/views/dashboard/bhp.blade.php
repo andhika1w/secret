@@ -47,6 +47,8 @@
             </div>
         </section>
 
+        @include('agenda._kalender-dashboard')
+
         <section class="rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm">
             <h2 class="text-base font-bold text-[var(--ink)]">Tugas Utama {{ $user->labelJabatan() }}</h2>
             <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[var(--ink-muted)]">

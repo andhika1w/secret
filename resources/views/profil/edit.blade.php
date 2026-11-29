@@ -97,7 +97,7 @@
             </div>
 
             <p class="mt-4 text-xs text-[var(--ink-muted)]">
-                Data identitas resmi (nama, NIM, email, peran, divisi, dan periode kepengurusan) dikelola oleh Pengurus Inti / Superadmin.
+                Data identitas resmi hanya dikelola oleh Pengurus Inti .
             </p>
         </section>
 
@@ -160,7 +160,7 @@
                 <div class="border-b border-[var(--line)] pb-4">
                     <h2 class="text-base font-bold text-[var(--ink)]">Keamanan &amp; Kata Sandi</h2>
                     <p class="mt-1 text-xs text-[var(--ink-muted)]">
-                        Gunakan kata sandi minimal 8 karakter dan jangan bagikan kredensial Anda kepada pihak lain.
+                        Gunakan kata sandi minimal 8 karakter dan jangan bagikan pihak lain.
                     </p>
                 </div>
 

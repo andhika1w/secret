@@ -32,20 +32,14 @@ class AbsensiController extends Controller
         $user = $request->user()->load('divisi');
 
         $sesiQuery = SesiAbsensi::query()
-            ->with(['agenda.divisi'])
+            ->with(['divisi', 'agenda.divisi'])
             ->withCount([
                 'absensi as hadir_count' => static function (Builder $q): void {
                     $q->where('status', 'hadir');
                 },
             ])
+            ->terlihatOleh($user)
             ->orderByDesc('waktu_buka');
-
-        if (in_array($user->peran, [Peran::KetuaDivisi, Peran::Anggota], true)) {
-            $sesiQuery->whereHas('agenda', static function (Builder $q) use ($user): void {
-                $q->whereNull('divisi_id')
-                    ->orWhere('divisi_id', $user->divisi_id);
-            });
-        }
 
         $daftarSesi = $sesiQuery->get();
 
@@ -60,6 +54,7 @@ class AbsensiController extends Controller
         $sesiSedangDibuka = $daftarSesi->filter(static fn (SesiAbsensi $sesi): bool => $sesi->sedangBerlangsung());
 
         $bisaKelola = $user->peran->bisaKelolaAbsensi();
+        $prefillAgendaId = $bisaKelola ? ($request->integer('agenda_id') ?: null) : null;
 
         return view('absensi.index', [
             'user' => $user,
@@ -71,8 +66,9 @@ class AbsensiController extends Controller
             'wajibAbsen' => $user->peran->wajibAbsen(),
             'daftarDivisi' => $bisaKelola ? Divisi::query()->where('aktif', true)->orderBy('nama')->get() : collect(),
             'daftarAgenda' => $bisaKelola
-                ? Agenda::query()->where('status', 'disetujui')->orderByDesc('waktu_mulai')->limit(30)->get()
+                ? Agenda::query()->whereNotIn('status', ['ditolak'])->orderByDesc('waktu_mulai')->limit(30)->get()
                 : collect(),
+            'prefillAgendaId' => $prefillAgendaId,
             'wifiGlobalAktif' => PengaturanSistem::bool('absensi_wajib_wifi_kampus', false),
             'daftarCidrWifi' => (string) PengaturanSistem::nilai('daftar_cidr_wifi_kampus', ''),
         ]);
@@ -84,27 +80,25 @@ class AbsensiController extends Controller
         $validated = $request->validated();
 
         $sesi = DB::transaction(function () use ($user, $validated, $request): SesiAbsensi {
-            if ($validated['mode_agenda'] === 'baru') {
-                $agenda = Agenda::query()->create([
-                    'divisi_id' => $validated['divisi_id'] ?? null,
-                    'dibuat_oleh' => $user->id,
-                    'nama_pembuat_snapshot' => $user->name,
-                    'judul' => $validated['judul_agenda'],
-                    'lokasi' => $validated['lokasi_agenda'],
-                    'waktu_mulai' => $validated['waktu_buka'],
-                    'waktu_selesai' => $validated['waktu_tutup'],
-                    'perlu_pendaftaran' => false,
-                    'status' => 'disetujui',
-                ]);
-            } else {
+            $agenda = null;
+            $lokasiInput = trim((string) ($validated['lokasi'] ?? ''));
+
+            if ($validated['mode_sesi'] === 'agenda') {
                 $agenda = Agenda::query()->findOrFail((int) $validated['agenda_id']);
+                $divisiId = $agenda->divisi_id;
+                $lokasi = $lokasiInput !== '' ? $lokasiInput : $agenda->lokasi;
+            } else {
+                $divisiId = ! empty($validated['divisi_id']) ? (int) $validated['divisi_id'] : null;
+                $lokasi = $lokasiInput !== '' ? $lokasiInput : null;
             }
 
             $sesiBaru = SesiAbsensi::query()->create([
-                'agenda_id' => $agenda->id,
+                'agenda_id' => $agenda?->id,
+                'divisi_id' => $divisiId,
                 'dibuka_oleh' => $user->id,
                 'nama_pembuka_snapshot' => $user->name,
-                'judul_sesi' => $validated['judul_sesi'],
+                'judul_sesi' => trim((string) $validated['judul_sesi']),
+                'lokasi' => $lokasi,
                 'waktu_buka' => $validated['waktu_buka'],
                 'waktu_tutup' => $validated['waktu_tutup'],
                 'kode_token' => ! empty($validated['kode_token']) ? strtoupper(trim((string) $validated['kode_token'])) : null,
@@ -112,14 +106,20 @@ class AbsensiController extends Controller
                 'aktif' => true,
             ]);
 
+            $ringkasan = $agenda !== null
+                ? "Membuka sesi presensi '{$sesiBaru->judul_sesi}' pada agenda '{$agenda->judul}'."
+                : "Membuka sesi presensi mandiri '{$sesiBaru->judul_sesi}'.";
+
             LogAktivitas::catat(
                 pelaku: $user,
                 aksi: 'attendance_session_opened',
                 modul: 'absensi',
-                ringkasan: "Membuka sesi presensi '{$sesiBaru->judul_sesi}' pada agenda '{$agenda->judul}'.",
+                ringkasan: $ringkasan,
                 entitas: $sesiBaru,
                 dataBaru: [
-                    'agenda_id' => $agenda->id,
+                    'mode_sesi' => $validated['mode_sesi'],
+                    'agenda_id' => $agenda?->id,
+                    'divisi_id' => $divisiId,
                     'waktu_buka' => $sesiBaru->waktu_buka?->toDateTimeString(),
                     'waktu_tutup' => $sesiBaru->waktu_tutup?->toDateTimeString(),
                     'wajib_wifi_kampus' => $sesiBaru->wajib_wifi_kampus,
@@ -143,10 +143,11 @@ class AbsensiController extends Controller
             abort(Response::HTTP_FORBIDDEN, 'Anggota tidak dapat mengakses rekap kehadiran peserta lain.');
         }
 
-        $sesi->load(['agenda.divisi']);
+        $sesi->load(['divisi', 'agenda.divisi']);
+        $divisiIdSesi = $sesi->divisiIdEfektif();
 
         if ($user->peran === Peran::KetuaDivisi) {
-            if ($sesi->agenda->divisi_id !== null && $sesi->agenda->divisi_id !== $user->divisi_id) {
+            if ($divisiIdSesi !== null && $divisiIdSesi !== $user->divisi_id) {
                 abort(Response::HTTP_FORBIDDEN, 'Anda hanya dapat melihat rekap sesi divisi Anda sendiri.');
             }
         }
@@ -159,8 +160,8 @@ class AbsensiController extends Controller
             ->whereIn('peran', Peran::nilaiWajibAbsen())
             ->orderBy('name');
 
-        if ($sesi->agenda->divisi_id !== null) {
-            $pesertaQuery->where('divisi_id', $sesi->agenda->divisi_id);
+        if ($divisiIdSesi !== null) {
+            $pesertaQuery->where('divisi_id', $divisiIdSesi);
         } elseif ($user->peran === Peran::KetuaDivisi) {
             $pesertaQuery->where('divisi_id', $user->divisi_id);
         } elseif ($filterDivisiId !== null) {
@@ -198,7 +199,7 @@ class AbsensiController extends Controller
 
         $absensiSaya = $user->peran->wajibAbsen() ? $absensiByUser->get($user->id) : null;
 
-        $bisaFilterDivisi = $sesi->agenda->divisi_id === null && $user->peran !== Peran::KetuaDivisi;
+        $bisaFilterDivisi = $divisiIdSesi === null && $user->peran !== Peran::KetuaDivisi;
 
         return view('absensi.show', [
             'user' => $user,
@@ -229,9 +230,10 @@ class AbsensiController extends Controller
             abort(Response::HTTP_FORBIDDEN, 'Superadmin dibebaskan dari pengisian presensi kegiatan.');
         }
 
-        $sesi->load('agenda');
+        $sesi->load(['divisi', 'agenda']);
+        $divisiIdSesi = $sesi->divisiIdEfektif();
 
-        if ($sesi->agenda->divisi_id !== null && $user->divisi_id !== null && $user->divisi_id !== $sesi->agenda->divisi_id) {
+        if ($divisiIdSesi !== null && $user->divisi_id !== null && $user->divisi_id !== $divisiIdSesi) {
             abort(Response::HTTP_FORBIDDEN, 'Sesi presensi ini khusus untuk divisi lain.');
         }
 

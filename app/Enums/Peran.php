@@ -155,6 +155,22 @@ enum Peran: string
     }
 
     /**
+     * Superadmin, Ketua, dan Ketua Divisi dapat mengelola jadwal agenda kegiatan.
+     */
+    public function bisaKelolaAgenda(): bool
+    {
+        return $this->isSuperadmin() || in_array($this, [self::Ketua, self::KetuaDivisi], true);
+    }
+
+    /**
+     * Superadmin dan Ketua dapat mengelola agenda tingkat biro maupun lintas divisi serta men-tag semua anggota.
+     */
+    public function bisaKelolaAgendaLintasDivisi(): bool
+    {
+        return $this->isSuperadmin() || $this === self::Ketua;
+    }
+
+    /**
      * Status agenda yang sedang menunggu keputusan dari peran ini, jika ada.
      */
     public function statusAgendaGiliran(): ?string

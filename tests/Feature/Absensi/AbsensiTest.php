@@ -172,4 +172,40 @@ class AbsensiTest extends TestCase
         $sesiPublika = $this->buatSesiAktif(divisiId: $publika->id);
         $this->actingAs($kadivRitek)->get(route('absensi.sesi.show', $sesiPublika))->assertForbidden();
     }
+
+    public function test_buka_sesi_presensi_mandiri_tanpa_membuat_agenda_baru_dan_bisa_diisi(): void
+    {
+        $sekretaris = User::factory()->create([
+            'peran' => Peran::BhpSekretaris,
+            'jabatan' => 'Sekretaris Umum',
+        ]);
+        $anggota = User::factory()->create(['peran' => Peran::Anggota]);
+
+        $response = $this->actingAs($sekretaris)->post(route('absensi.sesi.store'), [
+            'mode_sesi' => 'mandiri',
+            'judul_sesi' => 'Presensi Piket Sekretariat',
+            'lokasi' => 'Ruang Sekretariat',
+            'waktu_buka' => now()->subMinutes(10)->format('Y-m-d\TH:i'),
+            'waktu_tutup' => now()->addHours(2)->format('Y-m-d\TH:i'),
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('agenda', 0);
+
+        $sesi = SesiAbsensi::query()->where('judul_sesi', 'Presensi Piket Sekretariat')->firstOrFail();
+        $this->assertNull($sesi->agenda_id);
+
+        $this->actingAs($anggota)->post(route('absensi.hadir', $sesi))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('absensi', [
+            'sesi_absensi_id' => $sesi->id,
+            'user_id' => $anggota->id,
+            'status' => 'hadir',
+        ]);
+
+        $this->actingAs($sekretaris)
+            ->get(route('absensi.sesi.show', $sesi))
+            ->assertOk()
+            ->assertSeeText('Presensi Piket Sekretariat')
+            ->assertSeeText($anggota->name);
+    }
 }

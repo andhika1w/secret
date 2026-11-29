@@ -187,22 +187,27 @@ class AnggotaDivisiTest extends TestCase
         $this->actingAs($superadmin)
             ->get(route('anggota-divisi.index'))
             ->assertOk()
-            ->assertSeeText('Pantau Seluruh Divisi');
+            ->assertSeeText('Pantau Seluruh Divisi')
+            ->assertSeeText('Data Anggota & Pengurus');
 
         $this->actingAs($ketua)
             ->get(route('anggota-divisi.index'))
             ->assertOk()
-            ->assertSeeText('Pantau Seluruh Divisi');
+            ->assertSeeText('Pantau Seluruh Divisi')
+            ->assertSeeText('Data Anggota & Pengurus');
 
         $this->actingAs($bhp)
             ->get(route('anggota-divisi.index'))
             ->assertOk()
-            ->assertDontSeeText('Pantau Seluruh Divisi');
+            ->assertDontSeeText('Pantau Seluruh Divisi')
+            ->assertSeeText('Data Anggota & Pengurus');
 
         $this->actingAs($ketuaDivisiHrp)
             ->get(route('anggota-divisi.index'))
             ->assertOk()
             ->assertDontSeeText('Pantau Seluruh Divisi')
+            ->assertDontSeeText('Data Anggota & Pengurus')
+            ->assertSeeText('Daftar Anggota')
             ->assertDontSeeText('Pilih Divisi Terlebih Dahulu')
             ->assertSeeText($anggotaHrp->name);
 

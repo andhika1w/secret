@@ -160,7 +160,7 @@
                             <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
                             </svg>
-                            <span class="truncate">Presensi &amp; Agenda</span>
+                            <span class="truncate">Presensi</span>
                         </span>
 
                         @if (($navBelumAbsenCount ?? 0) > 0)
@@ -176,6 +176,22 @@
                                 {{ $authPeran->isSuperadmin() ? 'Pantau' : 'Wajib' }}
                             </span>
                         @endif
+                    </a>
+
+                    <a
+                        href="{{ route('agenda.index') }}"
+                        @class([
+                            'flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold no-underline transition-colors',
+                            'bg-[#0082FF] text-white shadow-sm' => request()->routeIs('agenda.*'),
+                            'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('agenda.*'),
+                        ])
+                    >
+                        <span class="flex min-w-0 items-center gap-3">
+                            <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M5.75 2a.75.75 0 0 1 .75.75V4h7V2.75a.75.75 0 0 1 1.5 0V4h.25A2.75 2.75 0 0 1 18 6.75v8.5A2.75 2.75 0 0 1 15.25 18H4.75A2.75 2.75 0 0 1 2 15.25v-8.5A2.75 2.75 0 0 1 4.75 4H5V2.75A.75.75 0 0 1 5.75 2Zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75Z" clip-rule="evenodd" />
+                            </svg>
+                            <span class="truncate">Agenda</span>
+                        </span>
                     </a>
 
                     @if ($authPeran->bisaPantauAnggotaDanDivisi())

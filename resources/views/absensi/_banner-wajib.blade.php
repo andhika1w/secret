@@ -12,7 +12,10 @@
                         Presensi Wajib Sedang Dibuka ({{ $sesiBelumAbsen->count() }} Sesi)
                     </p>
                     <p class="mt-0.5 text-sm font-semibold text-[var(--ink)]">
-                        {{ $sesiBelumAbsen->first()->agenda->judul }} &mdash; {{ $sesiBelumAbsen->first()->judul_sesi }}
+                        @if ($sesiBelumAbsen->first()->agenda !== null)
+                            {{ $sesiBelumAbsen->first()->agenda->judul }} &mdash;
+                        @endif
+                        {{ $sesiBelumAbsen->first()->judul_sesi }}
                     </p>
                     <p class="mt-0.5 text-xs text-[var(--ink-muted)]">
                         Batas waktu: {{ $sesiBelumAbsen->first()->waktu_tutup?->format('d M Y, H:i') }} WIB

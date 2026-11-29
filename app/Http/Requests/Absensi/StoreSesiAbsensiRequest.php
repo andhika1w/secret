@@ -20,11 +20,10 @@ class StoreSesiAbsensiRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'mode_agenda' => ['required', 'string', Rule::in(['baru', 'pilih'])],
-            'agenda_id' => ['nullable', 'required_if:mode_agenda,pilih', 'integer', 'exists:agenda,id'],
-            'judul_agenda' => ['nullable', 'required_if:mode_agenda,baru', 'string', 'max:200'],
-            'lokasi_agenda' => ['nullable', 'required_if:mode_agenda,baru', 'string', 'max:200'],
+            'mode_sesi' => ['required', 'string', Rule::in(['mandiri', 'agenda'])],
+            'agenda_id' => ['nullable', 'required_if:mode_sesi,agenda', 'integer', 'exists:agenda,id'],
             'divisi_id' => ['nullable', 'integer', 'exists:divisi,id'],
+            'lokasi' => ['nullable', 'string', 'max:200'],
             'judul_sesi' => ['required', 'string', 'max:150'],
             'waktu_buka' => ['required', 'date'],
             'waktu_tutup' => ['required', 'date', 'after:waktu_buka'],
@@ -39,9 +38,7 @@ class StoreSesiAbsensiRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'agenda_id.required_if' => 'Pilih agenda kegiatan terlebih dahulu.',
-            'judul_agenda.required_if' => 'Judul agenda baru wajib diisi.',
-            'lokasi_agenda.required_if' => 'Lokasi kegiatan wajib diisi.',
+            'agenda_id.required_if' => 'Pilih agenda kegiatan terlebih dahulu jika ingin mengaitkan agenda.',
             'judul_sesi.required' => 'Judul sesi presensi wajib diisi.',
             'waktu_buka.required' => 'Waktu buka sesi wajib diisi.',
             'waktu_tutup.required' => 'Waktu tutup sesi wajib diisi.',
