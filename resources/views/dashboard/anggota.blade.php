@@ -15,9 +15,17 @@
                     Selamat datang, {{ $user->name }}
                 </h1>
             </div>
-            <span class="font-mono-num rounded-xl bg-[#0082FF] px-3.5 py-2 text-xs font-semibold text-white">
-                NIM: {{ $user->nim ?? '-' }}
-            </span>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <span class="font-mono-num rounded-xl bg-[#0082FF] px-3.5 py-2 text-xs font-semibold text-white">
+                    NIM: {{ $user->nim ?? '-' }}
+                </span>
+                <a
+                    href="{{ route('profil.edit') }}"
+                    class="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] no-underline transition-colors hover:border-[#0082FF] hover:bg-white hover:text-[#0060BF]"
+                >
+                    Kelola Profil &amp; Sandi &rarr;
+                </a>
+            </div>
         </div>
 
         <section class="grid gap-4 sm:grid-cols-3">

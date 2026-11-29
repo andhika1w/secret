@@ -38,9 +38,15 @@
                 </div>
 
                 <div class="flex shrink-0 flex-wrap items-center gap-2">
-                    <span class="font-mono-num rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)]">
-                        {{ $daftarDivisi->count() }} divisi
-                    </span>
+                    @if ($user->peran === \App\Enums\Peran::KetuaDivisi)
+                        <span class="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)]">
+                            Divisi {{ $user->divisi?->nama ?? '-' }}
+                        </span>
+                    @else
+                        <span class="font-mono-num rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)]">
+                            {{ $daftarDivisi->count() }} divisi
+                        </span>
+                    @endif
                     <span class="font-mono-num rounded-xl bg-[#0082FF]/10 px-3 py-1.5 text-xs font-semibold text-[#0060BF]">
                         {{ $totalSeluruhAnggota }} personel
                     </span>
@@ -123,6 +129,7 @@
         @endif
 
         {{-- Section: Pantau & Kelola Seluruh Divisi --}}
+        @if ($bisaCrud)
         <section class="rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
                 <div>
@@ -243,6 +250,7 @@
                 </details>
             @endif
         </section>
+        @endif
 
         {{-- Section: Data Anggota & Pengurus --}}
         <section class="rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm sm:p-6">
@@ -281,18 +289,25 @@
                     @endif
                 </div>
 
+                @php
+                    $isKetuaDivisi = $user->peran === \App\Enums\Peran::KetuaDivisi;
+                @endphp
                 <form method="GET" action="{{ route('anggota-divisi.index') }}" class="mt-4 grid gap-2.5 sm:grid-cols-12">
-                    <select name="divisi_id" required aria-label="Pilih divisi wajib" class="h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 text-xs font-medium focus:border-[#0082FF] focus:bg-white focus:outline-none sm:col-span-4">
-                        <option value="" disabled @selected(! $sudahFilterDivisi)>-- Pilih Divisi (Wajib) --</option>
-                        @foreach ($daftarDivisi as $divisi)
-                            <option value="{{ $divisi->id }}" @selected($filterDivisiId === $divisi->id)>Divisi {{ $divisi->nama }}</option>
-                        @endforeach
-                        @if ($user->peran !== \App\Enums\Peran::KetuaDivisi)
+                    @if (! $isKetuaDivisi)
+                        <select name="divisi_id" required aria-label="Pilih divisi wajib" class="h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 text-xs font-medium focus:border-[#0082FF] focus:bg-white focus:outline-none sm:col-span-4">
+                            <option value="" disabled @selected(! $sudahFilterDivisi)>-- Pilih Divisi (Wajib) --</option>
+                            @foreach ($daftarDivisi as $divisi)
+                                <option value="{{ $divisi->id }}" @selected($filterDivisiId === $divisi->id)>Divisi {{ $divisi->nama }}</option>
+                            @endforeach
                             <option value="inti" @selected($rawDivisi === 'inti')>Pengurus Inti (Tanpa Divisi)</option>
-                        @endif
-                    </select>
+                        </select>
+                    @endif
 
-                    <select name="angkatan" aria-label="Filter tahun angkatan" class="h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 text-xs focus:border-[#0082FF] focus:bg-white focus:outline-none sm:col-span-3">
+                    <select name="angkatan" aria-label="Filter tahun angkatan" @class([
+                        'h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 text-xs focus:border-[#0082FF] focus:bg-white focus:outline-none',
+                        'sm:col-span-5' => $isKetuaDivisi,
+                        'sm:col-span-3' => ! $isKetuaDivisi,
+                    ])>
                         <option value="">Semua Angkatan</option>
                         @foreach ($daftarAngkatan as $tahun)
                             <option value="{{ $tahun }}" @selected($filterAngkatan === (string) $tahun)>Angkatan {{ $tahun }}</option>
@@ -305,7 +320,11 @@
                         value="{{ $cari }}"
                         placeholder="Cari nama / NIM / email"
                         aria-label="Cari anggota"
-                        class="h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 text-xs focus:border-[#0082FF] focus:bg-white focus:outline-none sm:col-span-3"
+                        @class([
+                            'h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 text-xs focus:border-[#0082FF] focus:bg-white focus:outline-none',
+                            'sm:col-span-5' => $isKetuaDivisi,
+                            'sm:col-span-3' => ! $isKetuaDivisi,
+                        ])
                     >
 
                     <button type="submit" class="h-10 w-full cursor-pointer rounded-xl bg-[#0082FF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#006AD1] sm:col-span-2">
@@ -403,7 +422,7 @@
                     </span>
                     <h3 class="mt-3 text-sm font-bold text-[var(--ink)]">Pilih Divisi Terlebih Dahulu</h3>
                     <p class="mt-1 max-w-md text-xs leading-relaxed text-[var(--ink-muted)]">
-                        Silakan pilih minimal divisi yang ingin dilihat pada filter di atas (atau klik <strong>Lihat Anggota</strong> pada kartu divisi) untuk menampilkan kartu data anggota.
+                        Silakan pilih minimal divisi yang ingin dilihat pada filter di atas @if ($bisaCrud)(atau klik <strong>Lihat Anggota</strong> pada kartu divisi) @endif untuk menampilkan kartu data anggota.
                     </p>
                 </div>
             @elseif ($daftarAnggota->isEmpty())

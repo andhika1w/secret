@@ -7,11 +7,13 @@ namespace Database\Seeders;
 use App\Enums\Peran;
 use App\Models\Agenda;
 use App\Models\Divisi;
+use App\Models\Pengumuman;
 use App\Models\SesiAbsensi;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 
 class OrganisasiSeeder extends Seeder
 {
@@ -218,6 +220,79 @@ class OrganisasiSeeder extends Seeder
                     'aktif' => true,
                 ]
             );
+        }
+
+        if (Schema::hasTable('pengumuman_dibaca')) {
+            $kadivPublika = User::query()->where('email', 'kadiv.publika@biro.ac.id')->first();
+            $anggotaPublika = User::query()->where('email', 'anggota@biro.ac.id')->first();
+            $kadivRitek = User::query()->where('email', 'kadiv.ritek@biro.ac.id')->first();
+
+            if ($kadivPublika !== null) {
+                Pengumuman::query()->updateOrCreate(
+                    ['judul' => 'Open Recruitment Anggota Baru Biro TI 2026'],
+                    [
+                        'divisi_id' => null,
+                        'dibuat_oleh' => $kadivPublika->id,
+                        'nama_pembuat_snapshot' => $kadivPublika->name,
+                        'diterbitkan_oleh' => $kadivPublika->id,
+                        'nama_penerbit_snapshot' => $kadivPublika->name,
+                        'isi' => 'Pendaftaran anggota baru Biro TI dibuka untuk seluruh mahasiswa aktif. Silakan cek jadwal seleksi di portal publik.',
+                        'cakupan' => Pengumuman::CAKUPAN_UMUM,
+                        'status' => Pengumuman::STATUS_TERBIT,
+                        'disematkan' => true,
+                        'dipublikasikan_pada' => now()->subDay(),
+                    ]
+                );
+
+                Pengumuman::query()->updateOrCreate(
+                    ['judul' => 'Pembaruan SOP Kehadiran Kegiatan Internal Biro'],
+                    [
+                        'divisi_id' => null,
+                        'dibuat_oleh' => $kadivPublika->id,
+                        'nama_pembuat_snapshot' => $kadivPublika->name,
+                        'diterbitkan_oleh' => $kadivPublika->id,
+                        'nama_penerbit_snapshot' => $kadivPublika->name,
+                        'isi' => 'Seluruh pengurus dan anggota wajib mengisi presensi melalui menu Presensi saat sesi dibuka.',
+                        'cakupan' => Pengumuman::CAKUPAN_INTERNAL,
+                        'status' => Pengumuman::STATUS_TERBIT,
+                        'disematkan' => false,
+                        'dipublikasikan_pada' => now()->subHours(6),
+                    ]
+                );
+            }
+
+            if ($anggotaPublika !== null) {
+                Pengumuman::query()->updateOrCreate(
+                    ['judul' => 'Draft Konten Media Sosial Bulan Ini'],
+                    [
+                        'divisi_id' => $divisiByKode['PUBLIKA']->id,
+                        'dibuat_oleh' => $anggotaPublika->id,
+                        'nama_pembuat_snapshot' => $anggotaPublika->name,
+                        'isi' => 'Usulan kalender konten publikasi Divisi Publika untuk ditinjau Ketua Divisi Publika.',
+                        'cakupan' => Pengumuman::CAKUPAN_DIVISI,
+                        'status' => Pengumuman::STATUS_DRAFT,
+                        'disematkan' => false,
+                    ]
+                );
+            }
+
+            if ($kadivRitek !== null) {
+                Pengumuman::query()->updateOrCreate(
+                    ['judul' => 'Internal Ritek: Jadwal Sprint Pengembangan Aplikasi'],
+                    [
+                        'divisi_id' => $divisiByKode['RITEK']->id,
+                        'dibuat_oleh' => $kadivRitek->id,
+                        'nama_pembuat_snapshot' => $kadivRitek->name,
+                        'diterbitkan_oleh' => $kadivRitek->id,
+                        'nama_penerbit_snapshot' => $kadivRitek->name,
+                        'isi' => 'Pengumuman khusus internal Divisi Ritek yang tidak boleh terlihat oleh Divisi Publika maupun divisi lain.',
+                        'cakupan' => Pengumuman::CAKUPAN_DIVISI,
+                        'status' => Pengumuman::STATUS_TERBIT,
+                        'disematkan' => false,
+                        'dipublikasikan_pada' => now()->subHours(3),
+                    ]
+                );
+            }
         }
     }
 }

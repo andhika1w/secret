@@ -90,6 +90,68 @@ class User extends Authenticatable
     }
 
     /**
+     * Pimpinan biro (Superadmin, Ketua Biro, BPH) memiliki akses penuh lintas seluruh divisi.
+     */
+    public function adalahPimpinanLintasDivisi(): bool
+    {
+        if (! $this->aktif) {
+            return false;
+        }
+
+        return in_array($this->peran, [
+            Peran::SuperadminPembimbing,
+            Peran::SuperadminKaprodi,
+            Peran::Ketua,
+            Peran::BhpSekretaris,
+            Peran::BhpBendahara,
+        ], true);
+    }
+
+    /**
+     * Cek dinamis apakah pengguna aktif tergabung di Divisi Publika (otomatis gugur saat mutasi/nonaktif).
+     */
+    public function adalahPersonelPublika(): bool
+    {
+        if (! $this->aktif || $this->divisi_id === null) {
+            return false;
+        }
+
+        if (! in_array($this->peran, [Peran::KetuaDivisi, Peran::Anggota], true)) {
+            return false;
+        }
+
+        $divisi = ($this->relationLoaded('divisi') && $this->divisi?->id === $this->divisi_id)
+            ? $this->divisi
+            : Divisi::query()->find($this->divisi_id);
+
+        return $divisi !== null
+            && $divisi->aktif
+            && strtoupper($divisi->kode) === 'PUBLIKA';
+    }
+
+    public function adalahKetuaPublika(): bool
+    {
+        return $this->adalahPersonelPublika() && $this->peran === Peran::KetuaDivisi;
+    }
+
+    public function adalahAnggotaPublika(): bool
+    {
+        return $this->adalahPersonelPublika() && $this->peran === Peran::Anggota;
+    }
+
+    public function bisaBuatPengumuman(): bool
+    {
+        return $this->adalahPimpinanLintasDivisi()
+            || $this->adalahPersonelPublika()
+            || ($this->aktif && $this->peran === Peran::KetuaDivisi && $this->divisi_id !== null);
+    }
+
+    public function bisaTerbitkanUmumDanInternal(): bool
+    {
+        return $this->adalahPimpinanLintasDivisi() || $this->adalahKetuaPublika();
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

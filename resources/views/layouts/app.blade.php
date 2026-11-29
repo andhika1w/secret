@@ -209,6 +209,44 @@
                             @endif
                         </a>
                     @endif
+
+                    <a
+                        href="{{ route('pengumuman.index') }}"
+                        @class([
+                            'flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold no-underline transition-colors',
+                            'bg-[#0082FF] text-white shadow-sm' => request()->routeIs('pengumuman.*') && ! request()->routeIs('pengumuman.publik.*'),
+                            'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! (request()->routeIs('pengumuman.*') && ! request()->routeIs('pengumuman.publik.*')),
+                        ])
+                    >
+                        <span class="flex min-w-0 items-center gap-3">
+                            <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                                <path d="M13.92 3.845a1.936 1.936 0 0 1 3.46 1.19v9.93a1.936 1.936 0 0 1-3.46 1.19L10.95 12.5H7.25A3.25 3.25 0 0 1 4 9.25v-.5A3.25 3.25 0 0 1 7.25 5.5h3.7l2.97-1.655ZM6 14v1.75a1.75 1.75 0 1 0 3.5 0V14H6Z" />
+                            </svg>
+                            <span class="truncate">Pengumuman &amp; Arsip</span>
+                        </span>
+
+                        @if (($navPengumumanBelumDibacaCount ?? 0) > 0)
+                            <span class="font-mono-num inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#FF6600] px-1.5 text-[11px] font-bold text-white">
+                                {{ $navPengumumanBelumDibacaCount }}
+                            </span>
+                        @endif
+                    </a>
+
+                    <a
+                        href="{{ route('profil.edit') }}"
+                        @class([
+                            'flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold no-underline transition-colors',
+                            'bg-[#0082FF] text-white shadow-sm' => request()->routeIs('profil.*'),
+                            'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('profil.*'),
+                        ])
+                    >
+                        <span class="flex min-w-0 items-center gap-3">
+                            <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" />
+                            </svg>
+                            <span class="truncate">Profil Saya</span>
+                        </span>
+                    </a>
                 </nav>
             </div>
 
@@ -242,15 +280,19 @@
 
         {{-- Footer Profil & Keluar --}}
         <div class="border-t border-[var(--line)] bg-[var(--bg)]/50 p-3.5">
-            <div class="flex items-center gap-2.5">
+            <a
+                href="{{ route('profil.edit') }}"
+                class="group flex items-center gap-2.5 rounded-xl p-1.5 -m-1.5 no-underline transition-colors hover:bg-white"
+                title="Buka Profil Saya"
+            >
                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0082FF]/12 text-xs font-bold text-[#0060BF]">
                     {{ $inisialUser }}
                 </span>
                 <div class="min-w-0 flex-1">
-                    <p class="truncate text-xs font-bold text-[var(--navy)]">{{ $authUser->name }}</p>
+                    <p class="truncate text-xs font-bold text-[var(--navy)] group-hover:text-[#0060BF]">{{ $authUser->name }}</p>
                     <p class="truncate text-[11px] text-[var(--ink-muted)]">{{ $authUser->labelJabatan() }}</p>
                 </div>
-            </div>
+            </a>
 
             <div class="mt-3 flex items-center justify-between gap-2">
                 <span class="font-mono-num truncate rounded-md bg-[var(--surface-muted)] px-2 py-1 text-[10px] font-medium text-[var(--ink-muted)]">

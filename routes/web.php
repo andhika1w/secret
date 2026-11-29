@@ -6,6 +6,8 @@ use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\AnggotaDivisiController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PengumumanController;
+use App\Http\Controllers\ProfilController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +18,12 @@ Route::get('/', function () {
 
     return redirect()->route('login');
 })->name('home');
+
+Route::prefix('pengumuman-publik')->name('pengumuman.publik.')->group(function (): void {
+    Route::get('/', [PengumumanController::class, 'publikIndex'])->name('index');
+    Route::get('/{pengumuman}', [PengumumanController::class, 'publikShow'])->name('show');
+    Route::get('/{pengumuman}/lampiran', [PengumumanController::class, 'publikLampiran'])->name('lampiran');
+});
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -68,5 +76,23 @@ Route::middleware('auth')->group(function (): void {
 
         Route::post('/persetujuan-hapus/{persetujuan}/setujui', [AnggotaDivisiController::class, 'setujuiHapusAnggota'])->name('hapus.setujui');
         Route::post('/persetujuan-hapus/{persetujuan}/tolak', [AnggotaDivisiController::class, 'tolakHapusAnggota'])->name('hapus.tolak');
+    });
+
+    Route::prefix('pengumuman')->name('pengumuman.')->group(function (): void {
+        Route::get('/', [PengumumanController::class, 'index'])->name('index');
+        Route::post('/', [PengumumanController::class, 'store'])->name('store');
+        Route::get('/{pengumuman}', [PengumumanController::class, 'show'])->whereNumber('pengumuman')->name('show');
+        Route::put('/{pengumuman}', [PengumumanController::class, 'update'])->whereNumber('pengumuman')->name('update');
+        Route::post('/{pengumuman}/terbitkan', [PengumumanController::class, 'terbitkan'])->whereNumber('pengumuman')->name('publish');
+        Route::post('/{pengumuman}/arsipkan', [PengumumanController::class, 'arsipkan'])->whereNumber('pengumuman')->name('archive');
+        Route::delete('/{pengumuman}', [PengumumanController::class, 'destroy'])->whereNumber('pengumuman')->name('destroy');
+        Route::post('/{pengumuman}/pulihkan', [PengumumanController::class, 'pulihkan'])->whereNumber('pengumuman')->name('restore');
+        Route::get('/{pengumuman}/lampiran', [PengumumanController::class, 'unduhLampiran'])->whereNumber('pengumuman')->name('lampiran');
+    });
+
+    Route::prefix('profil')->name('profil.')->group(function (): void {
+        Route::get('/', [ProfilController::class, 'edit'])->name('edit');
+        Route::put('/kontak', [ProfilController::class, 'updateKontak'])->name('kontak.update');
+        Route::put('/sandi', [ProfilController::class, 'updateSandi'])->name('sandi.update');
     });
 });

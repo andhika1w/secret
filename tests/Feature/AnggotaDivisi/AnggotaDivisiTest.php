@@ -165,4 +165,49 @@ class AnggotaDivisiTest extends TestCase
 
         $this->assertDatabaseMissing('users', ['id' => $anggotaB->id]);
     }
+
+    public function test_section_pantau_seluruh_divisi_hanya_tampil_untuk_ketua_dan_superadmin(): void
+    {
+        $divisiHrp = Divisi::factory()->create(['kode' => 'HRP', 'nama' => 'HRP']);
+        $divisiPublika = Divisi::factory()->create(['kode' => 'PUBLIKA', 'nama' => 'Publika']);
+
+        $superadmin = User::factory()->create(['peran' => Peran::SuperadminPembimbing]);
+        $ketua = User::factory()->create(['peran' => Peran::Ketua]);
+        $bhp = User::factory()->create(['peran' => Peran::BhpSekretaris]);
+        $ketuaDivisiHrp = User::factory()->create([
+            'peran' => Peran::KetuaDivisi,
+            'divisi_id' => $divisiHrp->id,
+        ]);
+        $anggotaHrp = User::factory()->create([
+            'name' => 'Anggota HRP Satu',
+            'peran' => Peran::Anggota,
+            'divisi_id' => $divisiHrp->id,
+        ]);
+
+        $this->actingAs($superadmin)
+            ->get(route('anggota-divisi.index'))
+            ->assertOk()
+            ->assertSeeText('Pantau Seluruh Divisi');
+
+        $this->actingAs($ketua)
+            ->get(route('anggota-divisi.index'))
+            ->assertOk()
+            ->assertSeeText('Pantau Seluruh Divisi');
+
+        $this->actingAs($bhp)
+            ->get(route('anggota-divisi.index'))
+            ->assertOk()
+            ->assertDontSeeText('Pantau Seluruh Divisi');
+
+        $this->actingAs($ketuaDivisiHrp)
+            ->get(route('anggota-divisi.index'))
+            ->assertOk()
+            ->assertDontSeeText('Pantau Seluruh Divisi')
+            ->assertDontSeeText('Pilih Divisi Terlebih Dahulu')
+            ->assertSeeText($anggotaHrp->name);
+
+        $this->actingAs($ketuaDivisiHrp)
+            ->get(route('anggota-divisi.index', ['divisi_id' => $divisiPublika->id]))
+            ->assertForbidden();
+    }
 }

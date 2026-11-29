@@ -38,6 +38,10 @@ class AnggotaDivisiController extends Controller
             if ($rawDivisi !== '' && (int) $rawDivisi !== $user->divisi_id) {
                 abort(Response::HTTP_FORBIDDEN, 'Ketua Divisi hanya dapat memantau divisinya sendiri.');
             }
+
+            if ($rawDivisi === '' && $user->divisi_id !== null) {
+                $rawDivisi = (string) $user->divisi_id;
+            }
         }
 
         $sudahFilterDivisi = $rawDivisi !== '';

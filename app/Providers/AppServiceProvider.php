@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\Peran;
+use App\Models\Pengumuman;
 use App\Models\Persetujuan;
 use App\Models\SesiAbsensi;
 use App\Models\User;
@@ -31,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
             $user = Auth::user();
             $jumlahBelumAbsen = 0;
             $jumlahHapusAnggotaPending = 0;
+            $jumlahPengumumanBelumDibaca = 0;
 
             if ($user !== null && $user->peran->wajibAbsen() && Schema::hasTable('sesi_absensi')) {
                 $jumlahBelumAbsen = SesiAbsensi::query()
@@ -54,8 +56,20 @@ class AppServiceProvider extends ServiceProvider
                     ->count();
             }
 
+            if ($user !== null && Schema::hasTable('pengumuman_dibaca')) {
+                $jumlahPengumumanBelumDibaca = Pengumuman::query()
+                    ->terlihatOleh($user)
+                    ->where('status', Pengumuman::STATUS_TERBIT)
+                    ->whereIn('cakupan', [Pengumuman::CAKUPAN_INTERNAL, Pengumuman::CAKUPAN_DIVISI])
+                    ->whereDoesntHave('pembaca', static function (Builder $q) use ($user): void {
+                        $q->where('user_id', $user->id);
+                    })
+                    ->count();
+            }
+
             $view->with('navBelumAbsenCount', $jumlahBelumAbsen);
             $view->with('navHapusAnggotaPendingCount', $jumlahHapusAnggotaPending);
+            $view->with('navPengumumanBelumDibacaCount', $jumlahPengumumanBelumDibaca);
         });
     }
 }
