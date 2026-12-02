@@ -208,4 +208,69 @@ class AbsensiTest extends TestCase
             ->assertSeeText('Presensi Piket Sekretariat')
             ->assertSeeText($anggota->name);
     }
+
+    public function test_ekspor_csv_dan_cetak_rekap_presensi_dan_anggota_mematuhi_isolasi_divisi(): void
+    {
+        $hrp = Divisi::factory()->create(['kode' => 'HRP', 'nama' => 'HRP']);
+        $publika = Divisi::factory()->create(['kode' => 'PUBLIKA', 'nama' => 'Publika']);
+
+        $sekretaris = User::factory()->create(['peran' => Peran::BhpSekretaris]);
+        $kadivHrp = User::factory()->create(['peran' => Peran::KetuaDivisi, 'divisi_id' => $hrp->id]);
+        $anggotaHrp = User::factory()->create(['name' => 'Peserta HRP Ekspor', 'peran' => Peran::Anggota, 'divisi_id' => $hrp->id]);
+        $anggotaPublika = User::factory()->create(['name' => 'Peserta Publika Ekspor', 'peran' => Peran::Anggota, 'divisi_id' => $publika->id]);
+
+        $sesiPublik = SesiAbsensi::query()->create([
+            'divisi_id' => null,
+            'dibuka_oleh' => $sekretaris->id,
+            'nama_pembuka_snapshot' => $sekretaris->name,
+            'judul_sesi' => 'Rapat Pleno Ekspor',
+            'waktu_buka' => now()->subHour(),
+            'waktu_tutup' => now()->addHour(),
+            'wajib_wifi_kampus' => false,
+            'aktif' => true,
+        ]);
+
+        // Anggota ditolak mengekspor/mencetak rekap presensi & data anggota
+        $this->actingAs($anggotaHrp)
+            ->get(route('absensi.sesi.ekspor', $sesiPublik))
+            ->assertForbidden();
+
+        $this->actingAs($anggotaHrp)
+            ->get(route('absensi.sesi.cetak', $sesiPublik))
+            ->assertForbidden();
+
+        $this->actingAs($anggotaHrp)
+            ->get(route('anggota-divisi.ekspor'))
+            ->assertForbidden();
+
+        // Ketua Divisi HRP hanya menerima anggota HRP saat ekspor sesi global & halaman cetak
+        $resCsvKadiv = $this->actingAs($kadivHrp)
+            ->get(route('absensi.sesi.ekspor', $sesiPublik))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $csvKonten = $resCsvKadiv->streamedContent();
+        $this->assertStringContainsString('Peserta HRP Ekspor', $csvKonten);
+        $this->assertStringNotContainsString('Peserta Publika Ekspor', $csvKonten);
+
+        $this->actingAs($kadivHrp)
+            ->get(route('absensi.sesi.cetak', $sesiPublik))
+            ->assertOk()
+            ->assertSeeText('Peserta HRP Ekspor')
+            ->assertDontSeeText('Peserta Publika Ekspor');
+
+        // Ekspor anggota divisi: Ketua Divisi HRP ditolak meminta divisi Publika
+        $this->actingAs($kadivHrp)
+            ->get(route('anggota-divisi.ekspor', ['divisi_id' => $publika->id]))
+            ->assertForbidden();
+
+        $resAnggotaCsv = $this->actingAs($kadivHrp)
+            ->get(route('anggota-divisi.ekspor'))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $csvAnggota = $resAnggotaCsv->streamedContent();
+        $this->assertStringContainsString('Peserta HRP Ekspor', $csvAnggota);
+        $this->assertStringNotContainsString('Peserta Publika Ekspor', $csvAnggota);
+    }
 }

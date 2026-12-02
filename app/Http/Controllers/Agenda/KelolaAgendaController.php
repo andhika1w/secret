@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Agenda;
 
 use App\Enums\Peran;
+use App\Http\Controllers\Controller;
 use App\Models\Agenda;
-use App\Models\Divisi;
 use App\Models\LogAktivitas;
 use App\Models\User;
 use Carbon\Carbon;
@@ -15,226 +15,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
-use Throwable;
 
 /**
- * Mengelola kalender, jadwal agenda kegiatan, ruangan, dan penunjukan anggota.
+ * Mengelola pembuatan, pembaruan, dan penghapusan agenda kegiatan.
  */
-class AgendaController extends Controller
+class KelolaAgendaController extends Controller
 {
-    public function index(Request $request): View
-    {
-        $user = $request->user()->load('divisi');
-
-        $bulanParam = trim((string) $request->query('bulan', ''));
-        $bulanObj = now()->startOfMonth();
-
-        if ($bulanParam !== '' && preg_match('/^\d{4}-\d{2}$/', $bulanParam) === 1) {
-            try {
-                $parsed = Carbon::createFromFormat('Y-m', $bulanParam);
-                if ($parsed !== false) {
-                    $bulanObj = $parsed->startOfMonth();
-                }
-            } catch (Throwable) {
-                $bulanObj = now()->startOfMonth();
-            }
-        }
-
-        $awalBulan = $bulanObj->copy()->startOfMonth();
-        $akhirBulan = $bulanObj->copy()->endOfMonth();
-        $bulanAktif = $awalBulan->format('Y-m');
-        $bulanSebelumnya = $awalBulan->copy()->subMonth()->format('Y-m');
-        $bulanBerikutnya = $awalBulan->copy()->addMonth()->format('Y-m');
-
-        $mulaiGrid = $awalBulan->copy()->startOfWeek(Carbon::MONDAY);
-        $akhirGrid = $akhirBulan->copy()->endOfWeek(Carbon::SUNDAY);
-
-        $namaBulan = [
-            1 => 'Januari',
-            2 => 'Februari',
-            3 => 'Maret',
-            4 => 'April',
-            5 => 'Mei',
-            6 => 'Juni',
-            7 => 'Juli',
-            8 => 'Agustus',
-            9 => 'September',
-            10 => 'Oktober',
-            11 => 'November',
-            12 => 'Desember',
-        ];
-        $labelBulan = ($namaBulan[$awalBulan->month] ?? $awalBulan->format('F')).' '.$awalBulan->year;
-
-        $rawDivisi = trim((string) $request->query('divisi_id', ''));
-        $filterJenis = trim((string) $request->query('jenis', ''));
-        $hanyaDitunjuk = $request->boolean('hanya_ditunjuk');
-        $cari = trim((string) $request->query('cari', ''));
-
-        $agendaRingkasan = Agenda::query()
-            ->terlihatOleh($user)
-            ->withExists([
-                'anggotaDitunjuk as ditunjuk_saya' => static function (Builder $q) use ($user): void {
-                    $q->where('users.id', $user->id);
-                },
-            ])
-            ->get(['id', 'waktu_mulai', 'waktu_selesai']);
-
-        $ringkasan = [
-            'bulan_ini' => 0,
-            'mendatang' => 0,
-            'berlangsung' => 0,
-            'ditunjuk_saya' => 0,
-        ];
-
-        foreach ($agendaRingkasan as $item) {
-            if (
-                $item->waktu_mulai !== null
-                && $item->waktu_selesai !== null
-                && $item->waktu_mulai->lte($akhirBulan)
-                && $item->waktu_selesai->gte($awalBulan)
-            ) {
-                $ringkasan['bulan_ini']++;
-            }
-
-            $statusJadwal = $item->statusJadwal();
-            if ($statusJadwal === 'mendatang') {
-                $ringkasan['mendatang']++;
-            } elseif ($statusJadwal === 'berlangsung') {
-                $ringkasan['berlangsung']++;
-            }
-
-            if ((bool) ($item->ditunjuk_saya ?? false) && $statusJadwal !== 'selesai') {
-                $ringkasan['ditunjuk_saya']++;
-            }
-        }
-
-        $agendaBulanQuery = Agenda::query()
-            ->with([
-                'divisi',
-                'pembuat',
-                'anggotaDitunjuk:id,name,divisi_id,peran,jabatan,nim',
-                'anggotaDitunjuk.divisi:id,nama,kode',
-            ])
-            ->withCount('sesiAbsensi')
-            ->terlihatOleh($user)
-            ->where('waktu_mulai', '<=', $akhirGrid)
-            ->where('waktu_selesai', '>=', $mulaiGrid);
-
-        if ($rawDivisi === 'global') {
-            $agendaBulanQuery->whereNull('divisi_id');
-        } elseif ($rawDivisi !== '' && ctype_digit($rawDivisi)) {
-            $agendaBulanQuery->where('divisi_id', (int) $rawDivisi);
-        }
-
-        if ($filterJenis !== '' && array_key_exists($filterJenis, Agenda::JENIS_OPTIONS)) {
-            $agendaBulanQuery->where('jenis', $filterJenis);
-        }
-
-        if ($hanyaDitunjuk) {
-            $agendaBulanQuery->whereHas('anggotaDitunjuk', static function (Builder $q) use ($user): void {
-                $q->where('users.id', $user->id);
-            });
-        }
-
-        if ($cari !== '') {
-            $agendaBulanQuery->where(static function (Builder $q) use ($cari): void {
-                $q->where('judul', 'like', "%{$cari}%")
-                    ->orWhere('lokasi', 'like', "%{$cari}%")
-                    ->orWhere('deskripsi', 'like', "%{$cari}%");
-            });
-        }
-
-        $daftarAgendaGrid = $agendaBulanQuery->orderBy('waktu_mulai')->get();
-
-        $agendaByTanggal = [];
-        $batasAwalGrid = $mulaiGrid->copy()->startOfDay();
-        $batasAkhirGrid = $akhirGrid->copy()->startOfDay();
-
-        foreach ($daftarAgendaGrid as $agendaItem) {
-            if ($agendaItem->waktu_mulai === null || $agendaItem->waktu_selesai === null) {
-                continue;
-            }
-
-            $mulaiItem = $agendaItem->waktu_mulai->copy()->startOfDay();
-            $selesaiItem = $agendaItem->waktu_selesai->copy()->startOfDay();
-
-            $cursor = $mulaiItem->lt($batasAwalGrid) ? $batasAwalGrid->copy() : $mulaiItem;
-            $batas = $selesaiItem->gt($batasAkhirGrid) ? $batasAkhirGrid->copy() : $selesaiItem;
-
-            while ($cursor->lte($batas)) {
-                $kunci = $cursor->format('Y-m-d');
-                $agendaByTanggal[$kunci][] = $agendaItem;
-                $cursor->addDay();
-            }
-        }
-
-        $hariKalender = [];
-        $cursorKalender = $batasAwalGrid->copy();
-
-        while ($cursorKalender->lte($batasAkhirGrid)) {
-            $hariKalender[] = [
-                'tanggal' => $cursorKalender->copy(),
-                'kunci' => $cursorKalender->format('Y-m-d'),
-                'dalamBulan' => $cursorKalender->month === $awalBulan->month,
-                'hariIni' => $cursorKalender->isToday(),
-            ];
-            $cursorKalender->addDay();
-        }
-
-        $daftarAgendaBulan = $daftarAgendaGrid
-            ->filter(static function (Agenda $item) use ($awalBulan, $akhirBulan): bool {
-                return $item->waktu_mulai !== null
-                    && $item->waktu_selesai !== null
-                    && $item->waktu_mulai->lte($akhirBulan)
-                    && $item->waktu_selesai->gte($awalBulan);
-            })
-            ->values();
-
-        $bisaKelolaAgenda = $user->peran->bisaKelolaAgenda();
-        $bisaLintasDivisi = $user->peran->bisaKelolaAgendaLintasDivisi();
-
-        $daftarDivisi = $bisaLintasDivisi
-            ? Divisi::query()->where('aktif', true)->orderBy('nama')->get()
-            : ($user->divisi_id !== null
-                ? Divisi::query()->where('id', $user->divisi_id)->get()
-                : collect());
-
-        $daftarKandidatTag = $bisaKelolaAgenda
-            ? User::query()
-                ->with('divisi:id,nama,kode')
-                ->where('aktif', true)
-                ->when(
-                    ! $bisaLintasDivisi && $user->divisi_id !== null,
-                    static fn (Builder $q): Builder => $q->where('divisi_id', $user->divisi_id)
-                )
-                ->orderBy('name')
-                ->get(['id', 'name', 'divisi_id', 'peran', 'jabatan', 'nim'])
-            : collect();
-
-        return view('agenda.index', [
-            'user' => $user,
-            'bulanAktif' => $bulanAktif,
-            'bulanSebelumnya' => $bulanSebelumnya,
-            'bulanBerikutnya' => $bulanBerikutnya,
-            'labelBulan' => $labelBulan,
-            'hariKalender' => $hariKalender,
-            'agendaByTanggal' => $agendaByTanggal,
-            'daftarAgendaBulan' => $daftarAgendaBulan,
-            'daftarDivisi' => $daftarDivisi,
-            'daftarKandidatTag' => $daftarKandidatTag,
-            'ringkasan' => $ringkasan,
-            'bisaKelolaAgenda' => $bisaKelolaAgenda,
-            'bisaLintasDivisi' => $bisaLintasDivisi,
-            'bisaKelolaAbsensi' => $user->peran->bisaKelolaAbsensi(),
-            'rawDivisi' => $rawDivisi,
-            'filterJenis' => $filterJenis,
-            'hanyaDitunjuk' => $hanyaDitunjuk,
-            'cari' => $cari,
-        ]);
-    }
-
     public function store(Request $request): RedirectResponse
     {
         $pelaku = $request->user();

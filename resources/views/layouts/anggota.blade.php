@@ -1,0 +1,127 @@
+@extends('layouts.base')
+
+@section('sidebar-dot', 'bg-[#0082FF]')
+
+@section('sidebar-nav')
+    <div>
+        <p class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+            Menu Aktif
+        </p>
+        <nav aria-label="Menu utama" class="mt-2 space-y-1.5">
+            <a
+                href="{{ route('dashboard.anggota') }}"
+                @class([
+                    'flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold no-underline transition-colors',
+                    'bg-[#0082FF] text-white shadow-sm' => request()->routeIs('dashboard*'),
+                    'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('dashboard*'),
+                ])
+            >
+                <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M9.293 2.293a1 1 0 0 1 1.414 0l7 7A1 1 0 0 1 17 11h-1v6a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6H3a1 1 0 0 1-.707-1.707l7-7Z" clip-rule="evenodd" />
+                </svg>
+                <span class="min-w-0 flex-1 truncate">Dashboard {{ $authUser->labelJabatan() }}</span>
+            </a>
+
+            <a
+                href="{{ route('absensi.index') }}"
+                @class([
+                    'flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold no-underline transition-colors',
+                    'bg-[#0082FF] text-white shadow-sm' => request()->routeIs('absensi.*'),
+                    'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('absensi.*'),
+                ])
+            >
+                <span class="flex min-w-0 items-center gap-3">
+                    <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
+                    </svg>
+                    <span class="truncate">Presensi</span>
+                </span>
+
+                @if (($navBelumAbsenCount ?? 0) > 0)
+                    <span class="font-mono-num inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#FF6600] px-1.5 text-[11px] font-bold text-white">
+                        {{ $navBelumAbsenCount }}
+                    </span>
+                @else
+                    <span @class([
+                        'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold',
+                        'bg-white/20 text-white' => request()->routeIs('absensi.*'),
+                        'bg-[var(--surface-muted)] text-[var(--ink-muted)]' => ! request()->routeIs('absensi.*'),
+                    ])>
+                        Wajib
+                    </span>
+                @endif
+            </a>
+
+            <a
+                href="{{ route('agenda.index') }}"
+                @class([
+                    'flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold no-underline transition-colors',
+                    'bg-[#0082FF] text-white shadow-sm' => request()->routeIs('agenda.*'),
+                    'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('agenda.*'),
+                ])
+            >
+                <span class="flex min-w-0 items-center gap-3">
+                    <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M5.75 2a.75.75 0 0 1 .75.75V4h7V2.75a.75.75 0 0 1 1.5 0V4h.25A2.75 2.75 0 0 1 18 6.75v8.5A2.75 2.75 0 0 1 15.25 18H4.75A2.75 2.75 0 0 1 2 15.25v-8.5A2.75 2.75 0 0 1 4.75 4H5V2.75A.75.75 0 0 1 5.75 2Zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75Z" clip-rule="evenodd" />
+                    </svg>
+                    <span class="truncate">Agenda</span>
+                </span>
+            </a>
+
+            <a
+                href="{{ route('pengumuman.index') }}"
+                @class([
+                    'flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold no-underline transition-colors',
+                    'bg-[#0082FF] text-white shadow-sm' => request()->routeIs('pengumuman.*') && ! request()->routeIs('pengumuman.publik.*'),
+                    'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! (request()->routeIs('pengumuman.*') && ! request()->routeIs('pengumuman.publik.*')),
+                ])
+            >
+                <span class="flex min-w-0 items-center gap-3">
+                    <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M13.92 3.845a1.936 1.936 0 0 1 3.46 1.19v9.93a1.936 1.936 0 0 1-3.46 1.19L10.95 12.5H7.25A3.25 3.25 0 0 1 4 9.25v-.5A3.25 3.25 0 0 1 7.25 5.5h3.7l2.97-1.655ZM6 14v1.75a1.75 1.75 0 1 0 3.5 0V14H6Z" />
+                    </svg>
+                    <span class="truncate">Pengumuman</span>
+                </span>
+
+                @if (($navPengumumanBelumDibacaCount ?? 0) > 0)
+                    <span class="font-mono-num inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#FF6600] px-1.5 text-[11px] font-bold text-white">
+                        {{ $navPengumumanBelumDibacaCount }}
+                    </span>
+                @endif
+            </a>
+
+            <a
+                href="{{ route('arsip-dokumen.index') }}"
+                @class([
+                    'flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold no-underline transition-colors',
+                    'bg-[#0082FF] text-white shadow-sm' => request()->routeIs('arsip-dokumen.*'),
+                    'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('arsip-dokumen.*'),
+                ])
+            >
+                <span class="flex min-w-0 items-center gap-3">
+                    <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2 3a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H2Z" />
+                        <path fill-rule="evenodd" d="M2 7.5h16l-.811 7.71a2 2 0 0 1-1.99 1.79H4.802a2 2 0 0 1-1.99-1.79L2 7.5ZM7 11a1 1 0 0 1 1-1h4a1 1 0 1 1 0 2H8a1 1 0 0 1-1-1Z" clip-rule="evenodd" />
+                    </svg>
+                    <span class="truncate">Arsip Dokumen</span>
+                </span>
+            </a>
+
+            <a
+                href="{{ route('profil.edit') }}"
+                @class([
+                    'flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold no-underline transition-colors',
+                    'bg-[#0082FF] text-white shadow-sm' => request()->routeIs('profil.*'),
+                    'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('profil.*'),
+                ])
+            >
+                <span class="flex min-w-0 items-center gap-3">
+                    <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd" />
+                    </svg>
+                    <span class="truncate">Profil Saya</span>
+                </span>
+            </a>
+        </nav>
+    </div>
+@endsection

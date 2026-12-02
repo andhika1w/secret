@@ -171,6 +171,30 @@ enum Peran: string
     }
 
     /**
+     * Seluruh pengurus (kecuali Anggota) dapat mengunggah arsip dokumen sesuai lingkupnya.
+     */
+    public function bisaUnggahArsip(): bool
+    {
+        return $this !== self::Anggota;
+    }
+
+    /**
+     * Superadmin, Ketua, dan BHP Sekretaris dapat mengelola arsip dokumen lintas divisi.
+     */
+    public function bisaKelolaSemuaArsip(): bool
+    {
+        return $this->isSuperadmin() || in_array($this, [self::Ketua, self::BhpSekretaris], true);
+    }
+
+    /**
+     * Seluruh pengurus (kecuali Anggota) dapat mengekspor laporan CSV / cetak.
+     */
+    public function bisaEksporLaporan(): bool
+    {
+        return $this !== self::Anggota;
+    }
+
+    /**
      * Status agenda yang sedang menunggu keputusan dari peran ini, jika ada.
      */
     public function statusAgendaGiliran(): ?string

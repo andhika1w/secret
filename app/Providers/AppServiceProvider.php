@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Enums\Peran;
 use App\Models\Pengumuman;
 use App\Models\Persetujuan;
 use App\Models\SesiAbsensi;
@@ -28,8 +27,24 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer('layouts.app', static function ($view): void {
+        View::composer([
+            'layouts.base',
+            'layouts.superadmin',
+            'layouts.ketua',
+            'layouts.bhp',
+            'layouts.ketua-divisi',
+            'layouts.anggota',
+        ], static function ($view): void {
             $user = Auth::user();
+            $cacheKey = '_layout_nav_data_'.($user?->getAuthIdentifier() ?? 'guest');
+            $request = request();
+
+            if ($request->attributes->has($cacheKey)) {
+                $view->with($request->attributes->get($cacheKey));
+
+                return;
+            }
+
             $jumlahBelumAbsen = 0;
             $jumlahHapusAnggotaPending = 0;
             $jumlahPengumumanBelumDibaca = 0;
@@ -63,9 +78,17 @@ class AppServiceProvider extends ServiceProvider
                     ->count();
             }
 
-            $view->with('navBelumAbsenCount', $jumlahBelumAbsen);
-            $view->with('navHapusAnggotaPendingCount', $jumlahHapusAnggotaPending);
-            $view->with('navPengumumanBelumDibacaCount', $jumlahPengumumanBelumDibaca);
+            $payload = [
+                'authUser' => $user,
+                'authPeran' => $user?->peran,
+                'inisialUser' => $user !== null ? strtoupper(mb_substr($user->name, 0, 2)) : '',
+                'navBelumAbsenCount' => $jumlahBelumAbsen,
+                'navHapusAnggotaPendingCount' => $jumlahHapusAnggotaPending,
+                'navPengumumanBelumDibacaCount' => $jumlahPengumumanBelumDibaca,
+            ];
+
+            $request->attributes->set($cacheKey, $payload);
+            $view->with($payload);
         });
     }
 }

@@ -317,4 +317,86 @@ class AgendaTest extends TestCase
                 ->assertDontSeeText('Rapat Internal Publika');
         }
     }
+
+    public function test_pendaftaran_agenda_kuota_pembatalan_dan_ekspor_csv(): void
+    {
+        $hrp = Divisi::factory()->create(['kode' => 'HRP', 'nama' => 'HRP']);
+        $publika = Divisi::factory()->create(['kode' => 'PUBLIKA', 'nama' => 'Publika']);
+
+        $ketua = User::factory()->create(['peran' => Peran::Ketua]);
+        $kadivHrp = User::factory()->create(['peran' => Peran::KetuaDivisi, 'divisi_id' => $hrp->id]);
+        $anggotaHrp1 = User::factory()->create(['name' => 'Peserta Satu', 'peran' => Peran::Anggota, 'divisi_id' => $hrp->id]);
+        $anggotaHrp2 = User::factory()->create(['name' => 'Peserta Dua', 'peran' => Peran::Anggota, 'divisi_id' => $hrp->id]);
+        $anggotaPublika = User::factory()->create(['name' => 'Luar Divisi', 'peran' => Peran::Anggota, 'divisi_id' => $publika->id]);
+
+        $agenda = Agenda::query()->create([
+            'divisi_id' => $hrp->id,
+            'dibuat_oleh' => $kadivHrp->id,
+            'nama_pembuat_snapshot' => $kadivHrp->name,
+            'judul' => 'Workshop Internal HRP',
+            'jenis' => 'kegiatan',
+            'lokasi' => 'Ruang Studio',
+            'waktu_mulai' => now()->addDays(2)->setTime(10, 0),
+            'waktu_selesai' => now()->addDays(2)->setTime(12, 0),
+            'kuota_peserta' => 1,
+            'perlu_pendaftaran' => true,
+            'status' => 'disetujui',
+        ]);
+
+        // Anggota luar divisi ditolak mendaftar agenda khusus HRP
+        $this->actingAs($anggotaPublika)
+            ->post(route('agenda.daftar', $agenda))
+            ->assertForbidden();
+
+        // Anggota HRP pertama berhasil mendaftar
+        $this->actingAs($anggotaHrp1)
+            ->post(route('agenda.daftar', $agenda), ['catatan' => 'Siap hadir tepat waktu'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('pendaftaran_agenda', [
+            'agenda_id' => $agenda->id,
+            'user_id' => $anggotaHrp1->id,
+            'status' => 'terdaftar',
+        ]);
+
+        // Duplikat pendaftaran ditolak
+        $this->actingAs($anggotaHrp1)
+            ->post(route('agenda.daftar', $agenda))
+            ->assertSessionHasErrors('pendaftaran');
+
+        // Kuota penuh menolak anggota HRP kedua
+        $this->actingAs($anggotaHrp2)
+            ->post(route('agenda.daftar', $agenda))
+            ->assertSessionHasErrors('pendaftaran');
+
+        // Peserta pertama membatalkan -> slot terbuka untuk peserta kedua
+        $this->actingAs($anggotaHrp1)
+            ->delete(route('agenda.batal-daftar', $agenda))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('pendaftaran_agenda', [
+            'agenda_id' => $agenda->id,
+            'user_id' => $anggotaHrp1->id,
+            'status' => 'batal',
+        ]);
+
+        $this->actingAs($anggotaHrp2)
+            ->post(route('agenda.daftar', $agenda))
+            ->assertRedirect();
+
+        // Ekspor CSV daftar agenda dan pendaftar
+        $this->actingAs($anggotaHrp2)
+            ->get(route('agenda.ekspor'))
+            ->assertForbidden();
+
+        $this->actingAs($ketua)
+            ->get(route('agenda.ekspor', ['bulan' => $agenda->waktu_mulai->format('Y-m')]))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $this->actingAs($kadivHrp)
+            ->get(route('agenda.pendaftar.ekspor', $agenda))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    }
 }

@@ -4,27 +4,44 @@
 
 @section('content')
     <div class="space-y-6">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
             <a href="{{ route('absensi.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0060BF] no-underline hover:underline">
                 &larr; Kembali ke Pusat Presensi
             </a>
 
-            @if ($bisaKelola)
-                <form method="POST" action="{{ route('absensi.sesi.toggle', $sesi) }}">
-                    @csrf
-                    @method('PATCH')
-                    <button
-                        type="submit"
-                        @class([
-                            'cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold text-white transition-colors',
-                            'bg-rose-600 hover:bg-rose-700' => $sesi->aktif,
-                            'bg-[#0082FF] hover:bg-[#006AD1]' => ! $sesi->aktif,
-                        ])
-                    >
-                        {{ $sesi->aktif ? 'Tutup Sesi Sekarang' : 'Buka Kembali Sesi' }}
-                    </button>
-                </form>
-            @endif
+            <div class="flex flex-wrap items-center gap-2">
+                <a
+                    href="{{ route('absensi.sesi.ekspor', ['sesi' => $sesi, 'divisi_id' => $filterDivisiId]) }}"
+                    class="inline-flex h-9 items-center rounded-xl border border-[var(--line)] bg-white px-3.5 text-xs font-semibold text-[#0060BF] no-underline transition-colors hover:border-[#0082FF] hover:bg-[#0082FF]/5"
+                >
+                    Ekspor CSV
+                </a>
+                <a
+                    href="{{ route('absensi.sesi.cetak', ['sesi' => $sesi, 'divisi_id' => $filterDivisiId]) }}"
+                    target="_blank"
+                    rel="noopener"
+                    class="inline-flex h-9 items-center rounded-xl border border-[var(--line)] bg-white px-3.5 text-xs font-semibold text-[var(--ink)] no-underline transition-colors hover:border-[#0082FF] hover:text-[#0060BF]"
+                >
+                    Cetak / PDF
+                </a>
+
+                @if ($bisaKelola)
+                    <form method="POST" action="{{ route('absensi.sesi.toggle', $sesi) }}">
+                        @csrf
+                        @method('PATCH')
+                        <button
+                            type="submit"
+                            @class([
+                                'h-9 cursor-pointer rounded-xl px-3.5 text-xs font-semibold text-white transition-colors',
+                                'bg-rose-600 hover:bg-rose-700' => $sesi->aktif,
+                                'bg-[#0082FF] hover:bg-[#006AD1]' => ! $sesi->aktif,
+                            ])
+                        >
+                            {{ $sesi->aktif ? 'Tutup Sesi Sekarang' : 'Buka Kembali Sesi' }}
+                        </button>
+                    </form>
+                @endif
+            </div>
         </div>
 
         {{-- Header Sesi --}}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Peran;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -64,6 +65,27 @@ class LogAktivitas extends Model
             'user_agent' => $req?->userAgent() ? mb_substr((string) $req->userAgent(), 0, 255) : null,
             'dibuat_pada' => now(),
         ]);
+    }
+
+    /**
+     * Mengubah kode peran snapshot pelaku menjadi label jabatan yang mudah dibaca.
+     */
+    public function labelPeranPelaku(): string
+    {
+        return Peran::tryFrom((string) $this->peran_pelaku_snapshot)?->label()
+            ?? (string) $this->peran_pelaku_snapshot;
+    }
+
+    /**
+     * Ringkasan tampilan ringkas untuk log presensi dan modul lainnya.
+     */
+    public function ringkasanTampil(): string
+    {
+        return match ($this->aksi) {
+            'attendance_checked_in' => 'Absen mandiri',
+            'attendance_manual_override' => 'Diabsenkan oleh '.$this->labelPeranPelaku(),
+            default => (string) $this->ringkasan,
+        };
     }
 
     /**

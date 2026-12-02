@@ -86,6 +86,28 @@ class Agenda extends Model
     }
 
     /**
+     * Seluruh riwayat pendaftaran peserta pada agenda ini.
+     *
+     * @return HasMany<PendaftaranAgenda, $this>
+     */
+    public function pendaftaran(): HasMany
+    {
+        return $this->hasMany(PendaftaranAgenda::class, 'agenda_id');
+    }
+
+    /**
+     * Daftar pendaftaran peserta yang masih aktif (terdaftar).
+     *
+     * @return HasMany<PendaftaranAgenda, $this>
+     */
+    public function pendaftarAktif(): HasMany
+    {
+        return $this->hasMany(PendaftaranAgenda::class, 'agenda_id')
+            ->where('status', PendaftaranAgenda::STATUS_TERDAFTAR)
+            ->orderBy('didaftar_pada');
+    }
+
+    /**
      * Scope agenda yang dapat dilihat pengguna sesuai cakupan divisi atau penunjukan langsung.
      *
      * @param  Builder<self>  $query
