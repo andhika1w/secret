@@ -119,7 +119,7 @@
                 <p class="text-xs font-semibold uppercase tracking-wider text-[#C2410C]">Anda Ditunjuk</p>
                 <div class="mt-2 flex items-baseline justify-between gap-2">
                     <p class="font-mono-num text-3xl font-bold text-[#C2410C]">{{ $ringkasan['ditunjuk_saya'] }}</p>
-                    <span class="text-[11px] font-semibold text-[#C2410C]">{{ $hanyaDitunjuk ? 'Tampilkan semua' : 'Filter &rarr;' }}</span>
+                    <span class="text-[11px] font-semibold text-[#C2410C]">{{ $hanyaDitunjuk ? 'Tampilkan semua' : 'Filter →' }}</span>
                 </div>
             </a>
         </section>

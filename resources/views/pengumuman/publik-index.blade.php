@@ -1,51 +1,19 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Pengumuman Publik &mdash; Biro TI</title>
-    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-biro-ti.jpg') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-dvh bg-[var(--bg)] text-[var(--ink)]">
-    <header class="border-b border-[var(--line)] bg-white">
-        <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-            <a href="{{ route('pengumuman.publik.index') }}" class="flex items-center gap-3 text-[var(--ink)] no-underline">
-                <img src="{{ asset('images/logo-biro-ti.jpg') }}" alt="Logo Biro TI" class="h-11 w-11 rounded-full border border-[var(--line)] bg-white object-cover">
-                <div>
-                    <p class="text-sm font-bold leading-tight text-[var(--navy)]">Rilis Publik Biro TI</p>
-                    <p class="text-xs text-[var(--ink-muted)]">Pengumuman Resmi &amp; Arsip Terbuka</p>
-                </div>
-            </a>
+@extends('layouts.publik')
 
-            @auth
-                <a href="{{ route('pengumuman.index') }}" class="btn-primary inline-flex h-9 items-center px-4 text-xs font-semibold no-underline">
-                    Buka Portal Internal
-                </a>
-            @else
-                <a href="{{ route('login') }}" class="btn-primary inline-flex h-9 items-center px-4 text-xs font-semibold no-underline">
-                    Masuk Portal
-                </a>
-            @endauth
-        </div>
-    </header>
+@section('title', 'Pengumuman Publik — Biro TI')
+@section('description', 'Menampilkan pengumuman resmi berstatus Umum yang aktif maupun telah diarsipkan oleh Biro TI.')
 
-    <main class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
-        <section class="overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-sm">
-            <div class="h-1.5 w-full bg-gradient-to-r from-[#0082FF] via-[#38BDF8] to-[#FF6600]"></div>
+@section('content')
+    <div class="container mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+        <x-card tag="section" :gradient="true" class="hover:shadow-sm">
             <div class="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
                 <div>
-                    <span class="inline-flex rounded-full bg-[#0082FF]/10 px-3 py-1 text-xs font-bold text-[#0060BF]">
-                        AKSES PUBLIK (TANPA LOGIN)
-                    </span>
+                    <x-badge variant="biru" class="px-3 py-1 text-xs font-bold">UMUM</x-badge>
                     <h1 class="mt-2 text-2xl font-bold tracking-tight text-[var(--ink)]">Pengumuman Umum Organisasi</h1>
                     <p class="mt-1 text-sm text-[var(--ink-muted)]">Menampilkan pengumuman resmi berstatus Umum yang aktif maupun telah diarsipkan.</p>
                 </div>
 
-                <form method="GET" action="{{ route('pengumuman.publik.index') }}" class="flex items-center gap-2">
+                <form method="GET" action="{{ route('pengumuman.publik.index') }}" aria-label="Pencarian pengumuman publik" class="flex items-center gap-2">
                     <input type="hidden" name="tab" value="{{ $tab }}">
                     <input
                         type="text"
@@ -55,7 +23,7 @@
                         aria-label="Cari pengumuman publik"
                         class="field-input mt-0 h-10 w-48 text-xs sm:w-56"
                     >
-                    <button type="submit" class="btn-primary h-10 cursor-pointer px-4 text-xs font-semibold">Cari</button>
+                    <x-btn-primary type="submit">Cari</x-btn-primary>
                 </form>
             </div>
 
@@ -65,7 +33,7 @@
                     @class([
                         'rounded-xl px-3.5 py-1.5 text-xs font-semibold no-underline transition-colors',
                         'bg-[#0082FF] text-white' => $tab === 'terbit',
-                        'bg-white text-[var(--ink-muted)] hover:text-[var(--ink)]' => $tab !== 'terbit',
+                        'bg-white text-[var(--ink-muted)] hover:text-[var(--ink)] dark:bg-[var(--surface)]' => $tab !== 'terbit',
                     ])
                 >
                     Rilis Aktif
@@ -75,28 +43,28 @@
                     @class([
                         'rounded-xl px-3.5 py-1.5 text-xs font-semibold no-underline transition-colors',
                         'bg-[#0082FF] text-white' => $tab === 'arsip',
-                        'bg-white text-[var(--ink-muted)] hover:text-[var(--ink)]' => $tab !== 'arsip',
+                        'bg-white text-[var(--ink-muted)] hover:text-[var(--ink)] dark:bg-[var(--surface)]' => $tab !== 'arsip',
                     ])
                 >
                     Arsip Publik
                 </a>
             </div>
-        </section>
+        </x-card>
 
         @if ($daftarPengumuman->isEmpty())
-            <div class="mt-6 rounded-2xl border border-dashed border-[var(--line)] bg-white p-10 text-center text-sm text-[var(--ink-muted)]">
+            <div class="mt-6 rounded-2xl border border-dashed border-[var(--line)] bg-white p-10 text-center text-sm text-[var(--ink-muted)] dark:bg-[var(--surface)]">
                 Belum ada pengumuman umum pada kategori ini.
             </div>
         @else
-            <section class="mt-6 grid gap-4 sm:grid-cols-2">
+            <section class="mt-6 grid gap-4 sm:grid-cols-2" aria-label="Daftar pengumuman umum">
                 @foreach ($daftarPengumuman as $item)
-                    <article class="flex flex-col justify-between rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+                    <x-card tag="article" class="flex flex-col justify-between p-5">
                         <div>
                             <div class="flex flex-wrap items-center gap-2">
                                 @if ($item->disematkan)
-                                    <span class="rounded-full bg-[#FF6600]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#C2410C]">Disematkan</span>
+                                    <x-badge variant="oranye" class="font-bold">Disematkan</x-badge>
                                 @endif
-                                <span class="rounded-full bg-[#0082FF]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0060BF]">Umum</span>
+                                <x-badge variant="biru">Umum</x-badge>
                                 <span class="font-mono-num text-[11px] text-[var(--ink-muted)]">
                                     {{ $item->dipublikasikan_pada?->format('d M Y, H:i') }} WIB
                                 </span>
@@ -107,21 +75,20 @@
 
                         <div class="mt-4 flex items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
                             @if ($item->path_lampiran)
-                                <a href="{{ route('pengumuman.publik.lampiran', $item) }}" class="text-xs font-semibold text-[#C2410C] no-underline hover:underline">
+                                <a href="{{ route('pengumuman.publik.lampiran', $item) }}" class="text-xs font-semibold text-[var(--orange-text)] no-underline hover:underline">
                                     Unduh Lampiran
                                 </a>
                             @else
                                 <span class="text-[11px] text-[var(--ink-muted)]">Tanpa lampiran</span>
                             @endif
 
-                            <a href="{{ route('pengumuman.publik.show', $item) }}" class="text-xs font-semibold text-[#0060BF] no-underline hover:underline">
+                            <a href="{{ route('pengumuman.publik.show', $item) }}" class="text-xs font-semibold text-[var(--accent-text)] no-underline hover:underline">
                                 Baca Selengkapnya &rarr;
                             </a>
                         </div>
-                    </article>
+                    </x-card>
                 @endforeach
             </section>
         @endif
-    </main>
-</body>
-</html>
+    </div>
+@endsection

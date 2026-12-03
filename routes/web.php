@@ -15,22 +15,20 @@ use App\Http\Controllers\AnggotaDivisi\DivisiController;
 use App\Http\Controllers\AnggotaDivisi\PersetujuanHapusAnggotaController;
 use App\Http\Controllers\ArsipDokumenController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Pengumuman\KelolaPengumumanController;
 use App\Http\Controllers\Pengumuman\PengumumanController;
 use App\Http\Controllers\Pengumuman\PengumumanPublikController;
 use App\Http\Controllers\Pengumuman\StatusPengumumanController;
 use App\Http\Controllers\ProfilController;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    if (Auth::check()) {
-        return redirect()->route(Auth::user()->peran->dashboardRoute());
-    }
-
-    return redirect()->route('login');
-})->name('home');
+Route::get('/', [BerandaController::class, 'index'])->name('beranda');
+Route::get('/program', [BerandaController::class, 'program'])->name('program.index');
+Route::post('/berlangganan', [BerandaController::class, 'subscribe'])
+    ->middleware('throttle:5,1')
+    ->name('subscribe.store');
 
 Route::prefix('pengumuman-publik')->name('pengumuman.publik.')->group(function (): void {
     Route::get('/', [PengumumanPublikController::class, 'index'])->name('index');

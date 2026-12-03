@@ -1,13 +1,17 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.publik-site.dark, .publik-site.dark *));
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 :root {
     --bg: #f4f7fb;
+    --bg-warm: #eef4fc;
     --surface: #ffffff;
     --surface-muted: #edf2f9;
     --navy: #0b1f3a;
+    --navy-deep: #071529;
     --ink: #0f172a;
     --ink-muted: #475569;
     --line: #dce5f2;
@@ -16,6 +20,7 @@
     --accent-text: #0060bf;
     --accent-soft: #e6f2ff;
     --orange: #ff6600;
+    --orange-hover: #e55b00;
     --orange-soft: #fff1e6;
     --orange-text: #c2410c;
     --danger: #dc2626;
@@ -23,6 +28,53 @@
     --radius: 12px;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --font-serif: Georgia, 'Times New Roman', serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    html.publik-site:not(.light) {
+        --bg: #071222;
+        --bg-warm: #0d1b30;
+        --surface: #0f1e34;
+        --surface-muted: #162945;
+        --navy: #e0f2fe;
+        --navy-deep: #071529;
+        --ink: #f8fafc;
+        --ink-muted: #cbd5e1;
+        --line: #233857;
+        --accent: #389bff;
+        --accent-hover: #1c88ff;
+        --accent-text: #7cc4ff;
+        --accent-soft: #102b4c;
+        --orange: #ff7a1f;
+        --orange-hover: #ff6600;
+        --orange-soft: #3b2010;
+        --orange-text: #fdba74;
+        --danger: #f87171;
+        --danger-soft: #3b1418;
+    }
+}
+
+html.publik-site.dark {
+    --bg: #071222;
+    --bg-warm: #0d1b30;
+    --surface: #0f1e34;
+    --surface-muted: #162945;
+    --navy: #e0f2fe;
+    --navy-deep: #071529;
+    --ink: #f8fafc;
+    --ink-muted: #cbd5e1;
+    --line: #233857;
+    --accent: #389bff;
+    --accent-hover: #1c88ff;
+    --accent-text: #7cc4ff;
+    --accent-soft: #102b4c;
+    --orange: #ff7a1f;
+    --orange-hover: #ff6600;
+    --orange-soft: #3b2010;
+    --orange-text: #fdba74;
+    --danger: #f87171;
+    --danger-soft: #3b1418;
 }
 
 @layer base {
@@ -41,9 +93,24 @@
     }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
 .font-mono-num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+}
+
+.font-editorial-italic {
+    font-family: var(--font-serif);
+    font-style: italic;
 }
 
 .card-portal {
@@ -56,8 +123,8 @@
 .btn-primary {
     background-color: var(--accent);
     color: #ffffff;
-    border-radius: 10px;
-    transition: background-color 150ms ease, transform 150ms ease;
+    border-radius: 12px;
+    transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 
 .btn-primary:hover {
@@ -83,7 +150,7 @@
     padding: 0 0.875rem;
     border-radius: 0.75rem;
     border: 1px solid var(--line);
-    background-color: color-mix(in srgb, var(--bg) 55%, #ffffff);
+    background-color: color-mix(in srgb, var(--bg) 55%, var(--surface));
     font-size: 0.875rem;
     color: var(--ink);
     transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
@@ -91,7 +158,7 @@
 
 .field-input:focus {
     border-color: var(--accent);
-    background-color: #ffffff;
+    background-color: var(--surface);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
     outline: none;
 }
@@ -103,7 +170,7 @@
     padding: 0.75rem 0.875rem;
     border-radius: 0.75rem;
     border: 1px solid var(--line);
-    background-color: color-mix(in srgb, var(--bg) 55%, #ffffff);
+    background-color: color-mix(in srgb, var(--bg) 55%, var(--surface));
     font-size: 0.8125rem;
     color: var(--ink);
     transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
@@ -111,9 +178,75 @@
 
 .field-textarea:focus {
     border-color: var(--accent);
-    background-color: #ffffff;
+    background-color: var(--surface);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
     outline: none;
+}
+
+/* Signature highlight underline (terinspirasi hmifunsri.com) */
+.heading-highlight {
+    position: relative;
+    display: inline-block;
+    z-index: 0;
+}
+
+.heading-highlight::after {
+    content: '';
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    bottom: 2px;
+    height: 0.32em;
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--orange) 38%, transparent);
+    z-index: -1;
+}
+
+/* Hero subtle marquee watermark */
+@keyframes biro-marquee {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+.hero-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: biro-marquee 38s linear infinite;
+}
+
+/* Vertical side rail label */
+.writing-vertical {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+}
+
+/* Carousel Testimoni CSS Scroll-Snap Native */
+.scroll-snap-track {
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.scroll-snap-item {
+    scroll-snap-align: start;
+}
+
+/* Akordeon FAQ Native <details>/<summary> */
+details.faq-item > summary {
+    list-style: none;
+}
+
+details.faq-item > summary::-webkit-details-marker {
+    display: none;
+}
+
+details.faq-item[open] .faq-chevron {
+    transform: rotate(180deg);
 }
 
 @media (min-width: 1024px) {
@@ -128,5 +261,10 @@
     *::after {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .hero-marquee-track {
+        animation: none !important;
     }
 }
