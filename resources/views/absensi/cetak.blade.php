@@ -27,7 +27,7 @@
                     href="{{ route('absensi.sesi.ekspor', ['sesi' => $sesi, 'divisi_id' => $filterDivisiId]) }}"
                     class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-800 no-underline hover:border-[#0082FF] hover:text-[#0060BF]"
                 >
-                    Unduh CSV
+                    Unduh Excel
                 </a>
                 <button
                     type="button"

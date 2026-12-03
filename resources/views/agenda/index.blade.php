@@ -51,23 +51,13 @@
             <div class="h-1.5 w-full bg-gradient-to-r from-[#0082FF] via-[#38BDF8] to-[#FF6600]"></div>
             <div class="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
                 <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0060BF]">
-                            Kalender Organisasi
-                        </span>
-                        <span class="text-[var(--line)]">&bull;</span>
-                        <span class="text-xs font-semibold text-[var(--ink-muted)]">
-                            {{ $bisaKelolaAgenda ? 'Superadmin, Ketua & Ketua Divisi dapat menjadwalkan agenda dan men-tag anggota' : 'Pantau jadwal agenda dan penunjukan tugas Anda' }}
-                        </span>
-                    </div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#0060BF]">
+                        Kalender Organisasi
+                    </span>
 
                     <h1 class="mt-1 text-xl font-bold tracking-tight text-[var(--ink)] sm:text-2xl">
                         Kalender &amp; Agenda Kegiatan
                     </h1>
-                    <p class="mt-1 text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
-                        Jadwalkan rapat, tentukan jam dan ruangan, serta tandai anggota yang ditunjuk. Pembukaan sesi kehadiran dikelola terpisah di
-                        <a href="{{ route('absensi.index') }}" class="font-semibold text-[#0060BF] no-underline hover:underline">Presensi</a>.
-                    </p>
                 </div>
 
                 <div class="flex shrink-0 flex-wrap items-center gap-2">
@@ -90,7 +80,7 @@
                             href="{{ route('agenda.ekspor', ['bulan' => $bulanAktif, 'divisi_id' => $rawDivisi ?: null, 'jenis' => $filterJenis ?: null, 'hanya_ditunjuk' => $hanyaDitunjuk ? '1' : null, 'cari' => $cari ?: null]) }}"
                             class="inline-flex h-10 items-center rounded-xl border border-[var(--line)] bg-white px-4 text-xs font-semibold text-[#0060BF] no-underline transition-colors hover:border-[#0082FF] hover:bg-[#0082FF]/5"
                         >
-                            Ekspor CSV
+                            Ekspor Excel
                         </a>
                     @endif
 

@@ -244,14 +244,14 @@ class AbsensiTest extends TestCase
             ->assertForbidden();
 
         // Ketua Divisi HRP hanya menerima anggota HRP saat ekspor sesi global & halaman cetak
-        $resCsvKadiv = $this->actingAs($kadivHrp)
+        $resExcelKadiv = $this->actingAs($kadivHrp)
             ->get(route('absensi.sesi.ekspor', $sesiPublik))
             ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
-        $csvKonten = $resCsvKadiv->streamedContent();
-        $this->assertStringContainsString('Peserta HRP Ekspor', $csvKonten);
-        $this->assertStringNotContainsString('Peserta Publika Ekspor', $csvKonten);
+        $sheetPresensi = $this->extractZipEntry($resExcelKadiv->streamedContent(), 'xl/worksheets/sheet1.xml');
+        $this->assertStringContainsString('Peserta HRP Ekspor', $sheetPresensi);
+        $this->assertStringNotContainsString('Peserta Publika Ekspor', $sheetPresensi);
 
         $this->actingAs($kadivHrp)
             ->get(route('absensi.sesi.cetak', $sesiPublik))
@@ -264,13 +264,44 @@ class AbsensiTest extends TestCase
             ->get(route('anggota-divisi.ekspor', ['divisi_id' => $publika->id]))
             ->assertForbidden();
 
-        $resAnggotaCsv = $this->actingAs($kadivHrp)
+        $resAnggotaExcel = $this->actingAs($kadivHrp)
             ->get(route('anggota-divisi.ekspor'))
             ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
-        $csvAnggota = $resAnggotaCsv->streamedContent();
-        $this->assertStringContainsString('Peserta HRP Ekspor', $csvAnggota);
-        $this->assertStringNotContainsString('Peserta Publika Ekspor', $csvAnggota);
+        $sheetAnggota = $this->extractZipEntry($resAnggotaExcel->streamedContent(), 'xl/worksheets/sheet1.xml');
+        $this->assertStringContainsString('Peserta HRP Ekspor', $sheetAnggota);
+        $this->assertStringNotContainsString('Peserta Publika Ekspor', $sheetAnggota);
+    }
+
+    private function extractZipEntry(string $zipBinary, string $entryPath): string
+    {
+        $offset = 0;
+        $length = strlen($zipBinary);
+
+        while ($offset + 30 <= $length) {
+            $header = unpack('Vsig/vver/vflag/vmethod/vmtime/vmdate/Vcrc/Vcomp/Vuncomp/vnameLen/vextraLen', substr($zipBinary, $offset, 30));
+            if ($header === false || $header['sig'] !== 0x04034B50) {
+                break;
+            }
+
+            $name = substr($zipBinary, $offset + 30, $header['nameLen']);
+            $dataStart = $offset + 30 + $header['nameLen'] + $header['extraLen'];
+            $compressed = substr($zipBinary, $dataStart, $header['comp']);
+
+            if ($name === $entryPath) {
+                if ($header['method'] === 8) {
+                    $inflated = gzinflate($compressed);
+
+                    return $inflated !== false ? $inflated : '';
+                }
+
+                return $compressed;
+            }
+
+            $offset = $dataStart + $header['comp'];
+        }
+
+        return '';
     }
 }

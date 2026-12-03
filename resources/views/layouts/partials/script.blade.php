@@ -4,7 +4,6 @@
         const sidebar = document.getElementById('app-sidebar');
         const backdrop = document.getElementById('sidebar-backdrop');
         const openBtn = document.getElementById('sidebar-open');
-        const closeBtn = document.getElementById('sidebar-close');
         const desktopToggleBtn = document.getElementById('sidebar-desktop-toggle');
 
         function setMobileSidebarOpen(isOpen) {
@@ -31,14 +30,6 @@
 
         openBtn?.addEventListener('click', function () {
             setMobileSidebarOpen(true);
-        });
-
-        closeBtn?.addEventListener('click', function () {
-            if (window.innerWidth >= 1024) {
-                setDesktopSidebarClosed(true);
-            } else {
-                setMobileSidebarOpen(false);
-            }
         });
 
         desktopToggleBtn?.addEventListener('click', function () {

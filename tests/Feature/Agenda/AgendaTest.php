@@ -384,7 +384,7 @@ class AgendaTest extends TestCase
             ->post(route('agenda.daftar', $agenda))
             ->assertRedirect();
 
-        // Ekspor CSV daftar agenda dan pendaftar
+        // Ekspor Excel (.xlsx) daftar agenda dan pendaftar
         $this->actingAs($anggotaHrp2)
             ->get(route('agenda.ekspor'))
             ->assertForbidden();
@@ -392,11 +392,11 @@ class AgendaTest extends TestCase
         $this->actingAs($ketua)
             ->get(route('agenda.ekspor', ['bulan' => $agenda->waktu_mulai->format('Y-m')]))
             ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
         $this->actingAs($kadivHrp)
             ->get(route('agenda.pendaftar.ekspor', $agenda))
             ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
 }

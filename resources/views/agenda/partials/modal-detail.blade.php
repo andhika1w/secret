@@ -135,7 +135,7 @@
                                 href="{{ route('agenda.pendaftar.ekspor', $agendaModal) }}"
                                 class="text-xs font-semibold text-[#0060BF] no-underline hover:underline"
                             >
-                                Ekspor Pendaftar CSV &rarr;
+                                Ekspor Pendaftar Excel &rarr;
                             </a>
                         @endif
                     </div>

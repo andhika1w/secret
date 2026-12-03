@@ -14,7 +14,7 @@
                     href="{{ route('absensi.sesi.ekspor', ['sesi' => $sesi, 'divisi_id' => $filterDivisiId]) }}"
                     class="inline-flex h-9 items-center rounded-xl border border-[var(--line)] bg-white px-3.5 text-xs font-semibold text-[#0060BF] no-underline transition-colors hover:border-[#0082FF] hover:bg-[#0082FF]/5"
                 >
-                    Ekspor CSV
+                    Ekspor Excel
                 </a>
                 <a
                     href="{{ route('absensi.sesi.cetak', ['sesi' => $sesi, 'divisi_id' => $filterDivisiId]) }}"

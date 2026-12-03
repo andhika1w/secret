@@ -9,7 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Divisi;
 use App\Models\Persetujuan;
 use App\Models\User;
-use App\Services\CsvExporter;
+use App\Services\ExcelExporter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -88,7 +88,7 @@ class AnggotaDivisiController extends Controller
         ]);
     }
 
-    public function ekspor(Request $request, CsvExporter $exporter): StreamedResponse
+    public function ekspor(Request $request, ExcelExporter $exporter): StreamedResponse
     {
         $konteks = $this->siapkanFilterAnggota($request);
         $user = $konteks['user'];
@@ -107,7 +107,7 @@ class AnggotaDivisiController extends Controller
         }
 
         $slugDivisi = Str::slug($labelDivisi);
-        $filename = "data-anggota-{$slugDivisi}-" . now()->format('Ymd-His') . '.csv';
+        $filename = "data-anggota-{$slugDivisi}-".now()->format('Ymd-His').'.xlsx';
 
         $rows = $daftarAnggota->values()->map(static function (User $anggota, int $index): array {
             return [
@@ -120,21 +120,54 @@ class AnggotaDivisiController extends Controller
                 $anggota->tahunAngkatan() ?? '-',
                 $anggota->aktif ? 'Aktif' : 'Nonaktif',
             ];
-        });
+        })->all();
 
-        return $exporter->download(
-            $filename,
-            [
-                ['Cakupan Divisi', $labelDivisi],
-                ['Filter Angkatan', $konteks['filterAngkatan'] !== '' ? $konteks['filterAngkatan'] : 'Semua'],
-                ['Kata Kunci', $konteks['cari'] !== '' ? $konteks['cari'] : '-'],
-                ['Total Data', (string) $daftarAnggota->count()],
-                ['Diekspor Oleh', $user->name . ' (' . $user->peran->label() . ')'],
-                ['Diekspor Pada', now()->format('d/m/Y H:i')],
+        $renderCount = max(1, count($rows));
+        $lastDataRow = 9 + $renderCount;
+
+        return $exporter->downloadReport($filename, [
+            'sheetName' => 'Data Anggota',
+            'title' => 'DATA ANGGOTA & PENGURUS ORGANISASI',
+            'subtitle' => "Rekap Personel — {$labelDivisi}",
+            'metaLeft' => [
+                ['label' => 'Cakupan Divisi', 'value' => $labelDivisi],
+                ['label' => 'Kata Kunci', 'value' => $konteks['cari'] !== '' ? $konteks['cari'] : '-'],
+                ['label' => 'Diekspor Oleh', 'value' => $user->name.' ('.$user->peran->label().')'],
             ],
-            ['No', 'NIM', 'Nama', 'Email', 'Peran', 'Divisi', 'Angkatan', 'Status'],
-            $rows,
-        );
+            'metaRight' => [
+                ['label' => 'Filter Angkatan', 'value' => $konteks['filterAngkatan'] !== '' ? $konteks['filterAngkatan'] : 'Semua'],
+                ['label' => 'Diekspor Pada', 'value' => now()->format('d M Y, H:i').' WIB'],
+                [
+                    'label' => 'Total Personel',
+                    'value' => ['formula' => "COUNTA(C10:C{$lastDataRow})", 'value' => $daftarAnggota->count()],
+                    'highlight' => true,
+                ],
+            ],
+            'sectionTitle' => 'DAFTAR PERSONEL TERDAFTAR',
+            'columns' => [
+                ['header' => 'No', 'width' => 6, 'align' => 'center'],
+                ['header' => 'NIM', 'width' => 16, 'align' => 'center'],
+                ['header' => 'Nama Lengkap', 'width' => 26, 'align' => 'left'],
+                ['header' => 'Email', 'width' => 28, 'align' => 'left'],
+                ['header' => 'Peran', 'width' => 18, 'align' => 'left'],
+                ['header' => 'Divisi', 'width' => 22, 'align' => 'left'],
+                ['header' => 'Angkatan', 'width' => 12, 'align' => 'center'],
+                ['header' => 'Status', 'width' => 12, 'align' => 'center'],
+            ],
+            'rows' => $rows,
+            'autoNumberFirstCol' => true,
+            'autoNumberCheckCol' => 'C',
+            'totalRow' => [
+                'label' => 'TOTAL KESELURUHAN',
+                'labelMergeEndCol' => 7,
+                'values' => [
+                    8 => [
+                        'formula' => '"Aktif: "&COUNTIF(H10:H'.$lastDataRow.',"Aktif")',
+                        'value' => 'Aktif: '.$daftarAnggota->where('aktif', true)->count(),
+                    ],
+                ],
+            ],
+        ]);
     }
 
     /**
