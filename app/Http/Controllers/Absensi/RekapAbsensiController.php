@@ -10,7 +10,7 @@ use App\Models\Absensi;
 use App\Models\Divisi;
 use App\Models\SesiAbsensi;
 use App\Models\User;
-use App\Services\CsvExporter;
+use App\Services\ExcelExporter;
 use App\Services\WifiKampusValidator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -45,7 +45,7 @@ class RekapAbsensiController extends Controller
         ]);
     }
 
-    public function ekspor(Request $request, SesiAbsensi $sesi, CsvExporter $exporter): StreamedResponse
+    public function ekspor(Request $request, SesiAbsensi $sesi, ExcelExporter $exporter): StreamedResponse
     {
         $data = $this->siapkanDataRekap($request, $sesi);
         $user = $data['user'];
@@ -55,8 +55,8 @@ class RekapAbsensiController extends Controller
         }
 
         $labelFilterDivisi = $this->labelCakupanDivisiRekap($data);
-        $slugJudul = Str::slug($data['sesi']->judulTampil() ?: 'sesi-' . $data['sesi']->id);
-        $filename = "rekap-presensi-{$slugJudul}-" . now()->format('Ymd-His') . '.csv';
+        $slugJudul = Str::slug($data['sesi']->judulTampil() ?: 'sesi-'.$data['sesi']->id);
+        $filename = "rekap-presensi-{$slugJudul}-".now()->format('Ymd-His').'.xlsx';
 
         $rows = $data['daftarPesertaWajib']->values()->map(function (User $peserta, int $index) use ($data): array {
             $catatan = $data['absensiByUser']->get($peserta->id);
@@ -71,25 +71,58 @@ class RekapAbsensiController extends Controller
                 $divisiNama,
                 $status,
                 $catatan?->metode ?: '-',
-                $catatan?->waktu_absen?->format('d/m/Y H:i') ?? '-',
+                $catatan?->waktu_absen?->format('d M Y, H:i') ?? '-',
                 $catatan?->keterangan ?: '-',
             ];
-        });
+        })->all();
 
-        return $exporter->download(
-            $filename,
-            [
-                ['Sesi Presensi', $data['sesi']->judulTampil()],
-                ['Waktu Buka', $data['sesi']->waktu_buka?->format('d/m/Y H:i') ?? '-'],
-                ['Cakupan Divisi', $labelFilterDivisi],
-                ['Total Wajib Hadir', (string) $data['ringkasan']['wajib']],
-                ['Hadir / Izin-Sakit / Alfa / Belum', "{$data['ringkasan']['hadir']} / {$data['ringkasan']['izin_sakit']} / {$data['ringkasan']['alfa']} / {$data['ringkasan']['belum']}"],
-                ['Diekspor Oleh', $user->name . ' (' . $user->peran->label() . ')'],
-                ['Diekspor Pada', now()->format('d/m/Y H:i')],
+        $renderCount = max(1, count($rows));
+        $lastDataRow = 9 + $renderCount;
+
+        return $exporter->downloadReport($filename, [
+            'sheetName' => 'Rekap Presensi',
+            'title' => 'LAPORAN REKAPITULASI PRESENSI',
+            'subtitle' => $data['sesi']->judulTampil(),
+            'metaLeft' => [
+                ['label' => 'Sesi Presensi', 'value' => $data['sesi']->judulTampil()],
+                ['label' => 'Waktu Buka', 'value' => $data['sesi']->waktu_buka?->format('d M Y, H:i').' WIB'],
+                ['label' => 'Diekspor Oleh', 'value' => $user->name.' ('.$user->peran->label().')'],
             ],
-            ['No', 'NIM', 'Nama', 'Peran', 'Divisi', 'Status', 'Metode', 'Waktu Absen', 'Keterangan'],
-            $rows,
-        );
+            'metaRight' => [
+                ['label' => 'Cakupan Divisi', 'value' => $labelFilterDivisi],
+                ['label' => 'Diekspor Pada', 'value' => now()->format('d M Y, H:i').' WIB'],
+                [
+                    'label' => 'Total Wajib',
+                    'value' => ['formula' => "COUNTA(C10:C{$lastDataRow})", 'value' => $data['ringkasan']['wajib']],
+                    'highlight' => true,
+                ],
+            ],
+            'sectionTitle' => 'DAFTAR KEHADIRAN PESERTA',
+            'columns' => [
+                ['header' => 'No', 'width' => 6, 'align' => 'center'],
+                ['header' => 'NIM', 'width' => 16, 'align' => 'center'],
+                ['header' => 'Nama', 'width' => 28, 'align' => 'left'],
+                ['header' => 'Peran', 'width' => 18, 'align' => 'left'],
+                ['header' => 'Divisi', 'width' => 18, 'align' => 'left'],
+                ['header' => 'Status', 'width' => 14, 'align' => 'center'],
+                ['header' => 'Metode', 'width' => 14, 'align' => 'center'],
+                ['header' => 'Waktu Absen', 'width' => 19, 'align' => 'center'],
+                ['header' => 'Keterangan', 'width' => 24, 'align' => 'left'],
+            ],
+            'rows' => $rows,
+            'autoNumberFirstCol' => true,
+            'autoNumberCheckCol' => 'C',
+            'totalRow' => [
+                'label' => 'TOTAL KESELURUHAN',
+                'labelMergeEndCol' => 5,
+                'values' => [
+                    6 => ['formula' => '"Hadir: "&COUNTIF(F10:F'.$lastDataRow.',"Hadir")', 'value' => 'Hadir: '.$data['ringkasan']['hadir']],
+                    7 => ['formula' => '"Belum: "&COUNTIF(F10:F'.$lastDataRow.',"Belum Absen")', 'value' => 'Belum: '.$data['ringkasan']['belum']],
+                    8 => 'Izin/Sakit: '.$data['ringkasan']['izin_sakit'],
+                    9 => 'Alfa: '.$data['ringkasan']['alfa'],
+                ],
+            ],
+        ]);
     }
 
     public function cetak(Request $request, SesiAbsensi $sesi): View
