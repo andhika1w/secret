@@ -6,6 +6,7 @@ use App\Models\LogAktivitas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 /**
@@ -23,6 +24,82 @@ class ProfilController extends Controller
         return view('profil.edit', [
             'user' => $user,
         ]);
+    }
+
+    /**
+     * Mengunggah atau mengganti foto profil milik pengguna sendiri.
+     */
+    public function updateFoto(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate(
+            [
+                'foto_profil' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            ],
+            [
+                'foto_profil.required' => 'Silakan pilih berkas foto profil terlebih dahulu.',
+                'foto_profil.image' => 'Berkas yang diunggah harus berupa gambar.',
+                'foto_profil.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+                'foto_profil.max' => 'Ukuran foto profil maksimal 2 MB.',
+            ],
+        );
+
+        $fotoLama = $user->foto_profil;
+        $pathBaru = $validated['foto_profil']->store('foto-profil', 'public');
+
+        $user->update([
+            'foto_profil' => $pathBaru,
+        ]);
+
+        if ($fotoLama && Storage::disk('public')->exists($fotoLama)) {
+            Storage::disk('public')->delete($fotoLama);
+        }
+
+        LogAktivitas::catat(
+            pelaku: $user,
+            aksi: 'profile_photo_updated',
+            modul: 'profil',
+            ringkasan: "Memperbarui foto profil sendiri ({$user->name}).",
+            entitas: $user,
+            request: $request,
+        );
+
+        return redirect()
+            ->route('profil.edit')
+            ->with('status', 'Foto profil berhasil diperbarui.');
+    }
+
+    /**
+     * Menghapus foto profil milik pengguna sendiri.
+     */
+    public function destroyFoto(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $fotoLama = $user->foto_profil;
+
+        if ($fotoLama) {
+            if (Storage::disk('public')->exists($fotoLama)) {
+                Storage::disk('public')->delete($fotoLama);
+            }
+
+            $user->update([
+                'foto_profil' => null,
+            ]);
+
+            LogAktivitas::catat(
+                pelaku: $user,
+                aksi: 'profile_photo_deleted',
+                modul: 'profil',
+                ringkasan: "Menghapus foto profil sendiri ({$user->name}).",
+                entitas: $user,
+                request: $request,
+            );
+        }
+
+        return redirect()
+            ->route('profil.edit')
+            ->with('status', 'Foto profil berhasil dihapus.');
     }
 
     /**

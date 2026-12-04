@@ -108,6 +108,15 @@
                     Tentang
                 </a>
                 <a
+                    href="{{ route('beranda') }}#profil"
+                    :class="(scrolled || {{ $heroMenyatuNav ? 'false' : 'true' }})
+                        ? 'text-[var(--ink)] hover:text-[#0082FF]'
+                        : 'text-white/90 hover:text-white'"
+                    class="rounded-xl px-3 py-2 text-xs font-semibold no-underline transition-colors"
+                >
+                    Profil
+                </a>
+                <a
                     href="{{ route('program.index') }}"
                     :class="(scrolled || {{ $heroMenyatuNav ? 'false' : 'true' }})
                         ? '{{ request()->routeIs('program.*') ? 'text-[#FF6600]' : 'text-[var(--ink)] hover:text-[#0082FF]' }}'
@@ -214,6 +223,13 @@
                     class="rounded-xl px-3 py-2 text-xs font-semibold text-[var(--ink-muted)] no-underline hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]"
                 >
                     Tentang
+                </a>
+                <a
+                    href="{{ route('beranda') }}#profil"
+                    @click="menuTerbuka = false"
+                    class="rounded-xl px-3 py-2 text-xs font-semibold text-[var(--ink-muted)] no-underline hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]"
+                >
+                    Profil Pengurus
                 </a>
                 <a
                     href="{{ route('program.index') }}"
@@ -341,6 +357,12 @@
                                 <a href="{{ route('beranda') }}#tentang" class="inline-flex items-center gap-2 no-underline transition-colors hover:text-[#FF7A1F]">
                                     <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-[#FF6600]"></span>
                                     Tentang Kami
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('beranda') }}#profil" class="inline-flex items-center gap-2 no-underline transition-colors hover:text-[#FF7A1F]">
+                                    <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-[#FF6600]"></span>
+                                    Profil Pengurus
                                 </a>
                             </li>
                             <li>

@@ -5,9 +5,19 @@
         class="group -m-1.5 flex items-center gap-2.5 rounded-xl p-1.5 no-underline transition-colors hover:bg-white"
         title="Buka Profil Saya"
     >
-        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0082FF]/12 text-xs font-bold text-[#0060BF]">
-            {{ $inisialUser }}
-        </span>
+        @if ($authUser->urlFotoProfil())
+            <img
+                src="{{ $authUser->urlFotoProfil() }}"
+                alt="Foto {{ $authUser->name }}"
+                width="36"
+                height="36"
+                class="h-9 w-9 shrink-0 rounded-full border border-[var(--line)] object-cover object-top"
+            >
+        @else
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0082FF]/12 text-xs font-bold text-[#0060BF]">
+                {{ $inisialUser }}
+            </span>
+        @endif
         <div class="min-w-0 flex-1">
             <p class="truncate text-xs font-bold text-[var(--navy)] group-hover:text-[#0060BF]">{{ $authUser->name }}</p>
             <p class="truncate text-[11px] text-[var(--ink-muted)]">{{ $authUser->labelJabatan() }}</p>

@@ -53,6 +53,39 @@ class BerandaController extends Controller
             ->limit(8)
             ->get();
 
+        $pengurusInti = User::query()
+            ->where('aktif', true)
+            ->whereIn('peran', [
+                Peran::Ketua->value,
+                Peran::BhpSekretaris->value,
+                Peran::BhpBendahara->value,
+                Peran::SuperadminPembimbing->value,
+                Peran::SuperadminKaprodi->value,
+            ])
+            ->orderByRaw("CASE peran
+                WHEN 'ketua' THEN 1
+                WHEN 'bhp_sekretaris' THEN 2
+                WHEN 'bhp_bendahara' THEN 3
+                WHEN 'superadmin_pembimbing' THEN 4
+                WHEN 'superadmin_kaprodi' THEN 5
+                ELSE 6 END")
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'peran', 'jabatan', 'nim', 'periode_aktif', 'foto_profil']);
+
+        $daftarDivisiProfil = Divisi::query()
+            ->where('aktif', true)
+            ->with([
+                'users' => static function ($query): void {
+                    $query->where('aktif', true)
+                        ->whereIn('peran', [Peran::KetuaDivisi->value, Peran::Anggota->value])
+                        ->orderByRaw("CASE WHEN peran = 'ketua_divisi' THEN 0 ELSE 1 END")
+                        ->orderBy('name')
+                        ->select(['id', 'divisi_id', 'name', 'email', 'peran', 'jabatan', 'nim', 'periode_aktif', 'foto_profil']);
+                },
+            ])
+            ->orderBy('nama')
+            ->get(['id', 'kode', 'nama', 'deskripsi']);
+
         $statistik = [
             'anggota' => User::query()
                 ->where('aktif', true)
@@ -74,6 +107,8 @@ class BerandaController extends Controller
             'pengumumanTerbaru' => $pengumumanTerbaru,
             'daftarTestimoni' => $daftarTestimoni,
             'daftarFaq' => $daftarFaq,
+            'pengurusInti' => $pengurusInti,
+            'daftarDivisiProfil' => $daftarDivisiProfil,
             'statistik' => $statistik,
         ]);
     }

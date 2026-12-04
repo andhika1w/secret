@@ -30,9 +30,20 @@
                     {{-- Card Header --}}
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex min-w-0 items-center gap-3">
-                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0082FF]/10 text-xs font-bold text-[#0060BF]">
-                                {{ strtoupper(mb_substr($anggota->name, 0, 2)) }}
-                            </span>
+                            @if ($anggota->urlFotoProfil())
+                                <img
+                                    src="{{ $anggota->urlFotoProfil() }}"
+                                    alt="Foto {{ $anggota->name }}"
+                                    width="44"
+                                    height="44"
+                                    loading="lazy"
+                                    class="h-11 w-11 shrink-0 rounded-full border border-[var(--line)] object-cover object-top"
+                                >
+                            @else
+                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0082FF]/10 text-xs font-bold text-[#0060BF]">
+                                    {{ strtoupper(mb_substr($anggota->name, 0, 2)) }}
+                                </span>
+                            @endif
                             <div class="min-w-0">
                                 <h3 class="truncate text-sm font-bold text-[var(--ink)]">{{ $anggota->name }}</h3>
                                 <div class="mt-1 flex flex-wrap items-center gap-1.5">

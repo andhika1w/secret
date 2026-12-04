@@ -11,9 +11,19 @@
 
         <div class="flex items-center justify-between gap-3 border-b border-[var(--line)] px-6 py-4">
             <div class="flex min-w-0 items-center gap-3">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0082FF]/10 text-xs font-bold text-[#0060BF]">
-                    {{ strtoupper(mb_substr($anggota->name, 0, 2)) }}
-                </span>
+                @if ($anggota->urlFotoProfil())
+                    <img
+                        src="{{ $anggota->urlFotoProfil() }}"
+                        alt="Foto {{ $anggota->name }}"
+                        width="36"
+                        height="36"
+                        class="h-9 w-9 shrink-0 rounded-full border border-[var(--line)] object-cover object-top"
+                    >
+                @else
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0082FF]/10 text-xs font-bold text-[#0060BF]">
+                        {{ strtoupper(mb_substr($anggota->name, 0, 2)) }}
+                    </span>
+                @endif
                 <div class="min-w-0">
                     <h3 id="modal-title-{{ $anggota->id }}" class="truncate text-sm font-bold text-[var(--ink)]">
                         Ubah / Hapus Data {{ $anggota->name }}
@@ -35,7 +45,7 @@
 
         <div class="max-h-[80dvh] overflow-y-auto p-6">
             @if ($bisaEditBaris)
-                <form method="POST" action="{{ route('anggota-divisi.anggota.update', $anggota) }}" class="grid gap-3.5 sm:grid-cols-2">
+                <form method="POST" action="{{ route('anggota-divisi.anggota.update', $anggota) }}" enctype="multipart/form-data" class="grid gap-3.5 sm:grid-cols-2">
                     @csrf
                     @method('PUT')
                     <div class="sm:col-span-2">
@@ -76,6 +86,21 @@
                     <div>
                         <label class="field-label">No. HP</label>
                         <input type="text" name="no_hp" value="{{ $anggota->no_hp }}" class="field-input h-10 text-xs font-mono-num">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="field-label">Foto Profil (JPG/PNG/WEBP, maks. 2 MB)</label>
+                        <input
+                            type="file"
+                            name="foto_profil"
+                            accept="image/jpeg,image/png,image/webp"
+                            class="field-input h-10 py-1.5 text-xs file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#0082FF]/10 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#0060BF]"
+                        >
+                        @if ($anggota->urlFotoProfil())
+                            <label class="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-rose-700">
+                                <input type="checkbox" name="hapus_foto_profil" value="1" class="h-3.5 w-3.5 accent-rose-600">
+                                <span>Hapus foto profil saat ini</span>
+                            </label>
+                        @endif
                     </div>
                     <div class="sm:col-span-2">
                         <label class="field-label">Reset Sandi (Opsional)</label>

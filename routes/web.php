@@ -124,6 +124,8 @@ Route::middleware('auth')->group(function (): void {
 
     Route::prefix('profil')->name('profil.')->group(function (): void {
         Route::get('/', [ProfilController::class, 'edit'])->name('edit');
+        Route::post('/foto', [ProfilController::class, 'updateFoto'])->name('foto.update');
+        Route::delete('/foto', [ProfilController::class, 'destroyFoto'])->name('foto.destroy');
         Route::put('/kontak', [ProfilController::class, 'updateKontak'])->name('kontak.update');
         Route::put('/sandi', [ProfilController::class, 'updateSandi'])->name('sandi.update');
     });

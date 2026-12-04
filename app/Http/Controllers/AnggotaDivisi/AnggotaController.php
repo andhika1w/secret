@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -44,9 +45,13 @@ class AnggotaController extends Controller
             'no_hp' => ['nullable', 'string', 'max:20'],
             'periode_aktif' => ['nullable', 'string', 'max:20'],
             'aktif' => ['nullable', 'boolean'],
+            'foto_profil' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         $peranTarget = Peran::from($validated['peran']);
+        $pathFoto = $request->hasFile('foto_profil')
+            ? $request->file('foto_profil')->store('foto-profil', 'public')
+            : null;
 
         $anggota = User::query()->create([
             'name' => trim($validated['name']),
@@ -57,6 +62,7 @@ class AnggotaController extends Controller
             'jabatan' => ! empty($validated['jabatan']) ? trim((string) $validated['jabatan']) : $peranTarget->label(),
             'divisi_id' => $validated['divisi_id'] ?? null,
             'no_hp' => ! empty($validated['no_hp']) ? trim((string) $validated['no_hp']) : null,
+            'foto_profil' => $pathFoto,
             'periode_aktif' => ! empty($validated['periode_aktif']) ? trim((string) $validated['periode_aktif']) : ($pelaku->periode_aktif ?? '2026/2027'),
             'akun_jabatan' => $peranTarget !== Peran::Anggota,
             'aktif' => $request->boolean('aktif', true),
@@ -111,6 +117,8 @@ class AnggotaController extends Controller
             'no_hp' => ['nullable', 'string', 'max:20'],
             'periode_aktif' => ['nullable', 'string', 'max:20'],
             'aktif' => ['nullable', 'boolean'],
+            'foto_profil' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'hapus_foto_profil' => ['nullable', 'boolean'],
         ]);
 
         $dataLama = [
@@ -141,7 +149,21 @@ class AnggotaController extends Controller
             $payload['password'] = Hash::make((string) $validated['password']);
         }
 
+        $fotoLama = $anggota->foto_profil;
+        $fotoBaru = null;
+
+        if ($request->hasFile('foto_profil')) {
+            $fotoBaru = $request->file('foto_profil')->store('foto-profil', 'public');
+            $payload['foto_profil'] = $fotoBaru;
+        } elseif ($request->boolean('hapus_foto_profil')) {
+            $payload['foto_profil'] = null;
+        }
+
         $anggota->update($payload);
+
+        if (($fotoBaru !== null || $request->boolean('hapus_foto_profil')) && $fotoLama && Storage::disk('public')->exists($fotoLama)) {
+            Storage::disk('public')->delete($fotoLama);
+        }
 
         LogAktivitas::catat(
             pelaku: $pelaku,
@@ -218,7 +240,12 @@ class AnggotaController extends Controller
                     'peran' => $anggota->peran->value,
                 ];
 
+                $fotoLama = $anggota->foto_profil;
                 $anggota->delete();
+
+                if ($fotoLama && Storage::disk('public')->exists($fotoLama)) {
+                    Storage::disk('public')->delete($fotoLama);
+                }
 
                 LogAktivitas::catat(
                     pelaku: $pelaku,

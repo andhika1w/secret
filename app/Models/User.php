@@ -25,6 +25,7 @@ use Illuminate\Notifications\Notifiable;
     'periode_aktif',
     'no_hp',
     'alamat',
+    'foto_profil',
     'akun_jabatan',
     'aktif',
 ])]
@@ -67,6 +68,18 @@ class User extends Authenticatable
     public function labelJabatan(): string
     {
         return $this->jabatan ?: $this->peran->label();
+    }
+
+    /**
+     * URL publik foto profil jika sudah diunggah.
+     */
+    public function urlFotoProfil(): ?string
+    {
+        if ($this->foto_profil === null || trim($this->foto_profil) === '') {
+            return null;
+        }
+
+        return asset('storage/'.ltrim($this->foto_profil, '/'));
     }
 
     /**
