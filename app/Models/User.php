@@ -165,6 +165,20 @@ class User extends Authenticatable
     }
 
     /**
+     * Superadmin, Ketua, Sekretaris BHP, dan Ketua Divisi Publika berwenang mengelola konten landing page publik.
+     */
+    public function bisaKelolaKontenPublik(): bool
+    {
+        if (! $this->aktif) {
+            return false;
+        }
+
+        return $this->peran->isSuperadmin()
+            || in_array($this->peran, [Peran::Ketua, Peran::BhpSekretaris], true)
+            || $this->adalahKetuaPublika();
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

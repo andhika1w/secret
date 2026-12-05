@@ -11,7 +11,6 @@
         <div class="container mx-auto w-full max-w-5xl space-y-16 px-4 py-12 sm:px-6 sm:py-16">
             @include('beranda.partials.tentang')
             @include('beranda.partials.visi-misi')
-            @include('beranda.partials.profil')
             @include('beranda.partials.program')
             @include('beranda.partials.pengumuman')
         </div>

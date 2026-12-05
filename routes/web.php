@@ -17,6 +17,11 @@ use App\Http\Controllers\ArsipDokumenController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KontenPublik\FaqPublikController;
+use App\Http\Controllers\KontenPublik\KontenPublikController;
+use App\Http\Controllers\KontenPublik\ProgramPublikController;
+use App\Http\Controllers\KontenPublik\SubscriberPublikController;
+use App\Http\Controllers\KontenPublik\TestimoniPublikController;
 use App\Http\Controllers\Pengumuman\KelolaPengumumanController;
 use App\Http\Controllers\Pengumuman\PengumumanController;
 use App\Http\Controllers\Pengumuman\PengumumanPublikController;
@@ -25,6 +30,7 @@ use App\Http\Controllers\ProfilController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
+Route::get('/profil-biro', [BerandaController::class, 'profil'])->name('profil.publik');
 Route::get('/program', [BerandaController::class, 'program'])->name('program.index');
 Route::post('/berlangganan', [BerandaController::class, 'subscribe'])
     ->middleware('throttle:5,1')
@@ -120,6 +126,26 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/', [ArsipDokumenController::class, 'store'])->name('store');
         Route::get('/{arsip}/unduh', [ArsipDokumenController::class, 'unduh'])->whereNumber('arsip')->name('unduh');
         Route::delete('/{arsip}', [ArsipDokumenController::class, 'destroy'])->whereNumber('arsip')->name('destroy');
+    });
+
+    Route::prefix('konten-publik')->name('konten-publik.')->group(function (): void {
+        Route::get('/', [KontenPublikController::class, 'index'])->name('index');
+
+        Route::post('/program', [ProgramPublikController::class, 'store'])->name('program.store');
+        Route::put('/program/{program}', [ProgramPublikController::class, 'update'])->whereNumber('program')->name('program.update');
+        Route::delete('/program/{program}', [ProgramPublikController::class, 'destroy'])->whereNumber('program')->name('program.destroy');
+
+        Route::post('/testimoni', [TestimoniPublikController::class, 'store'])->name('testimoni.store');
+        Route::put('/testimoni/{testimoni}', [TestimoniPublikController::class, 'update'])->whereNumber('testimoni')->name('testimoni.update');
+        Route::delete('/testimoni/{testimoni}', [TestimoniPublikController::class, 'destroy'])->whereNumber('testimoni')->name('testimoni.destroy');
+
+        Route::post('/faq', [FaqPublikController::class, 'store'])->name('faq.store');
+        Route::put('/faq/{faq}', [FaqPublikController::class, 'update'])->whereNumber('faq')->name('faq.update');
+        Route::delete('/faq/{faq}', [FaqPublikController::class, 'destroy'])->whereNumber('faq')->name('faq.destroy');
+
+        Route::patch('/subscriber/{subscriber}/toggle', [SubscriberPublikController::class, 'toggle'])->whereNumber('subscriber')->name('subscriber.toggle');
+        Route::delete('/subscriber/{subscriber}', [SubscriberPublikController::class, 'destroy'])->whereNumber('subscriber')->name('subscriber.destroy');
+        Route::get('/subscriber/ekspor', [SubscriberPublikController::class, 'ekspor'])->name('subscriber.ekspor');
     });
 
     Route::prefix('profil')->name('profil.')->group(function (): void {

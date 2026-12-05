@@ -108,10 +108,10 @@
                     Tentang
                 </a>
                 <a
-                    href="{{ route('beranda') }}#profil"
+                    href="{{ route('profil.publik') }}"
                     :class="(scrolled || {{ $heroMenyatuNav ? 'false' : 'true' }})
-                        ? 'text-[var(--ink)] hover:text-[#0082FF]'
-                        : 'text-white/90 hover:text-white'"
+                        ? '{{ request()->routeIs('profil.publik') ? 'text-[#FF6600]' : 'text-[var(--ink)] hover:text-[#0082FF]' }}'
+                        : '{{ request()->routeIs('profil.publik') ? 'text-[#FF6600]' : 'text-white/90 hover:text-white' }}'"
                     class="rounded-xl px-3 py-2 text-xs font-semibold no-underline transition-colors"
                 >
                     Profil
@@ -225,9 +225,13 @@
                     Tentang
                 </a>
                 <a
-                    href="{{ route('beranda') }}#profil"
+                    href="{{ route('profil.publik') }}"
                     @click="menuTerbuka = false"
-                    class="rounded-xl px-3 py-2 text-xs font-semibold text-[var(--ink-muted)] no-underline hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]"
+                    @class([
+                        'rounded-xl px-3 py-2 text-xs font-semibold no-underline',
+                        'bg-[#0082FF]/10 text-[var(--accent-text)]' => request()->routeIs('profil.publik'),
+                        'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('profil.publik'),
+                    ])
                 >
                     Profil Pengurus
                 </a>
@@ -360,7 +364,7 @@
                                 </a>
                             </li>
                             <li>
-                                <a href="{{ route('beranda') }}#profil" class="inline-flex items-center gap-2 no-underline transition-colors hover:text-[#FF7A1F]">
+                                <a href="{{ route('profil.publik') }}" class="inline-flex items-center gap-2 no-underline transition-colors hover:text-[#FF7A1F]">
                                     <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-[#FF6600]"></span>
                                     Profil Pengurus
                                 </a>

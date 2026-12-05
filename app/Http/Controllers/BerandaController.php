@@ -53,6 +53,57 @@ class BerandaController extends Controller
             ->limit(8)
             ->get();
 
+        $statistik = [
+            'anggota' => User::query()
+                ->where('aktif', true)
+                ->whereNotIn('peran', [
+                    Peran::SuperadminPembimbing->value,
+                    Peran::SuperadminKaprodi->value,
+                ])
+                ->count(),
+            'divisi' => Divisi::query()->where('aktif', true)->count(),
+            'program' => Program::query()->aktif()->count(),
+            'pengumuman' => Pengumuman::query()
+                ->terlihatOleh(null)
+                ->where('status', Pengumuman::STATUS_TERBIT)
+                ->count(),
+        ];
+
+        return view('beranda.index', [
+            'daftarProgram' => $daftarProgram,
+            'pengumumanTerbaru' => $pengumumanTerbaru,
+            'daftarTestimoni' => $daftarTestimoni,
+            'daftarFaq' => $daftarFaq,
+            'statistik' => $statistik,
+        ]);
+    }
+
+    public function profil(Request $request): View
+    {
+        $direktoriProfil = $this->dataDirektoriProfil();
+
+        return view('profil-biro.index', [
+            'pengurusInti' => $direktoriProfil['pengurusInti'],
+            'daftarDivisiProfil' => $direktoriProfil['daftarDivisiProfil'],
+            'programInti' => $direktoriProfil['programInti'],
+            'deptAwal' => trim((string) $request->query('dept', 'inti')),
+            'tabAwal' => in_array($request->query('tab'), ['anggota', 'program'], true)
+                ? (string) $request->query('tab')
+                : 'anggota',
+        ]);
+    }
+
+    /**
+     * Memuat data pengurus inti, divisi aktif beserta anggotanya, dan program kerja per divisi.
+     *
+     * @return array{
+     *     pengurusInti: \Illuminate\Database\Eloquent\Collection<int, User>,
+     *     daftarDivisiProfil: \Illuminate\Database\Eloquent\Collection<int, Divisi>,
+     *     programInti: \Illuminate\Database\Eloquent\Collection<int, Program>
+     * }
+     */
+    private function dataDirektoriProfil(): array
+    {
         $pengurusInti = User::query()
             ->where('aktif', true)
             ->whereIn('peran', [
@@ -82,35 +133,29 @@ class BerandaController extends Controller
                         ->orderBy('name')
                         ->select(['id', 'divisi_id', 'name', 'email', 'peran', 'jabatan', 'nim', 'periode_aktif', 'foto_profil']);
                 },
+                'programs' => static function ($query): void {
+                    $query->where('aktif', true)
+                        ->orderByDesc('unggulan')
+                        ->orderBy('urutan')
+                        ->select(['id', 'divisi_id', 'judul', 'slug', 'kategori', 'ringkasan', 'periode', 'status', 'unggulan']);
+                },
             ])
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'deskripsi']);
 
-        $statistik = [
-            'anggota' => User::query()
-                ->where('aktif', true)
-                ->whereNotIn('peran', [
-                    Peran::SuperadminPembimbing->value,
-                    Peran::SuperadminKaprodi->value,
-                ])
-                ->count(),
-            'divisi' => Divisi::query()->where('aktif', true)->count(),
-            'program' => Program::query()->aktif()->count(),
-            'pengumuman' => Pengumuman::query()
-                ->terlihatOleh(null)
-                ->where('status', Pengumuman::STATUS_TERBIT)
-                ->count(),
-        ];
+        $programInti = Program::query()
+            ->with('divisi:id,nama,kode')
+            ->aktif()
+            ->orderByDesc('unggulan')
+            ->orderBy('urutan')
+            ->limit(6)
+            ->get(['id', 'divisi_id', 'judul', 'slug', 'kategori', 'ringkasan', 'periode', 'status', 'unggulan']);
 
-        return view('beranda.index', [
-            'daftarProgram' => $daftarProgram,
-            'pengumumanTerbaru' => $pengumumanTerbaru,
-            'daftarTestimoni' => $daftarTestimoni,
-            'daftarFaq' => $daftarFaq,
+        return [
             'pengurusInti' => $pengurusInti,
             'daftarDivisiProfil' => $daftarDivisiProfil,
-            'statistik' => $statistik,
-        ]);
+            'programInti' => $programInti,
+        ];
     }
 
     public function program(Request $request): View
