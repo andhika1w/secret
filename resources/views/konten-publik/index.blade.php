@@ -44,8 +44,8 @@
             </div>
         </section>
 
-        {{-- Ringkasan 4 Kartu Metrik --}}
-        <section aria-label="Ringkasan konten publik" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {{-- Ringkasan 5 Kartu Metrik --}}
+        <section aria-label="Ringkasan konten publik" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <a
                 href="{{ route('konten-publik.index', ['tab' => 'program']) }}"
                 @class([
@@ -57,6 +57,19 @@
                 <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">Program Publik</p>
                 <p class="font-mono-num mt-2 text-2xl font-extrabold text-[var(--navy)]">{{ $ringkasan['program_total'] }}</p>
                 <p class="mt-1 text-xs text-[var(--ink-muted)]">{{ $ringkasan['program_aktif'] }} tampil aktif</p>
+            </a>
+
+            <a
+                href="{{ route('konten-publik.index', ['tab' => 'buku']) }}"
+                @class([
+                    'rounded-2xl border bg-white p-4 no-underline shadow-sm transition-all hover:shadow-md',
+                    'border-[#0082FF] ring-2 ring-[#0082FF]/15' => $tabAktif === 'buku',
+                    'border-[var(--line)]' => $tabAktif !== 'buku',
+                ])
+            >
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">Buku Periode</p>
+                <p class="font-mono-num mt-2 text-2xl font-extrabold text-[var(--navy)]">{{ $ringkasan['buku_total'] }}</p>
+                <p class="mt-1 text-xs text-[var(--ink-muted)]">{{ $ringkasan['buku_aktif'] }} edisi publik</p>
             </a>
 
             <a
@@ -104,6 +117,7 @@
             @php
                 $daftarTab = [
                     'program' => ['label' => 'Program Publik', 'jumlah' => $ringkasan['program_total']],
+                    'buku' => ['label' => 'Buku Periode', 'jumlah' => $ringkasan['buku_total']],
                     'testimoni' => ['label' => 'Testimoni', 'jumlah' => $ringkasan['testimoni_total']],
                     'faq' => ['label' => 'FAQ', 'jumlah' => $ringkasan['faq_total']],
                     'subscriber' => ['label' => 'Pelanggan Buletin', 'jumlah' => $ringkasan['subscriber_total']],
@@ -134,6 +148,8 @@
         {{-- Konten Tab Aktif --}}
         @if ($tabAktif === 'program')
             @include('konten-publik.partials.program')
+        @elseif ($tabAktif === 'buku')
+            @include('konten-publik.partials.buku')
         @elseif ($tabAktif === 'testimoni')
             @include('konten-publik.partials.testimoni')
         @elseif ($tabAktif === 'faq')

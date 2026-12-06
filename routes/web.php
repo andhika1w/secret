@@ -17,6 +17,7 @@ use App\Http\Controllers\ArsipDokumenController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KontenPublik\BukuPeriodeController;
 use App\Http\Controllers\KontenPublik\FaqPublikController;
 use App\Http\Controllers\KontenPublik\KontenPublikController;
 use App\Http\Controllers\KontenPublik\ProgramPublikController;
@@ -146,6 +147,14 @@ Route::middleware('auth')->group(function (): void {
         Route::patch('/subscriber/{subscriber}/toggle', [SubscriberPublikController::class, 'toggle'])->whereNumber('subscriber')->name('subscriber.toggle');
         Route::delete('/subscriber/{subscriber}', [SubscriberPublikController::class, 'destroy'])->whereNumber('subscriber')->name('subscriber.destroy');
         Route::get('/subscriber/ekspor', [SubscriberPublikController::class, 'ekspor'])->name('subscriber.ekspor');
+
+        Route::post('/buku', [BukuPeriodeController::class, 'store'])->name('buku.store');
+        Route::put('/buku/{buku}', [BukuPeriodeController::class, 'update'])->whereNumber('buku')->name('buku.update');
+        Route::delete('/buku/{buku}', [BukuPeriodeController::class, 'destroy'])->whereNumber('buku')->name('buku.destroy');
+        Route::post('/buku/{buku}/impor-aktif', [BukuPeriodeController::class, 'imporAktif'])->whereNumber('buku')->name('buku.impor-aktif');
+        Route::post('/buku/{buku}/anggota', [BukuPeriodeController::class, 'storeAnggota'])->whereNumber('buku')->name('buku.anggota.store');
+        Route::put('/buku/{buku}/anggota/{anggota}', [BukuPeriodeController::class, 'updateAnggota'])->whereNumber('buku')->whereNumber('anggota')->name('buku.anggota.update');
+        Route::delete('/buku/{buku}/anggota/{anggota}', [BukuPeriodeController::class, 'destroyAnggota'])->whereNumber('buku')->whereNumber('anggota')->name('buku.anggota.destroy');
     });
 
     Route::prefix('profil')->name('profil.')->group(function (): void {

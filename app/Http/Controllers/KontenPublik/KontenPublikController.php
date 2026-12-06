@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\KontenPublik;
 
 use App\Http\Controllers\Controller;
+use App\Models\BukuPeriode;
 use App\Models\Divisi;
 use App\Models\Faq;
 use App\Models\Program;
 use App\Models\Subscriber;
 use App\Models\Testimoni;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,7 +30,7 @@ class KontenPublikController extends Controller
         }
 
         $tabAktif = (string) $request->query('tab', 'program');
-        if (! in_array($tabAktif, ['program', 'testimoni', 'faq', 'subscriber'], true)) {
+        if (! in_array($tabAktif, ['program', 'testimoni', 'faq', 'subscriber', 'buku'], true)) {
             $tabAktif = 'program';
         }
 
@@ -62,6 +64,22 @@ class KontenPublikController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        $daftarBukuPeriode = BukuPeriode::query()
+            ->with('anggota')
+            ->orderByDesc('aktif')
+            ->orderBy('urutan')
+            ->orderByDesc('periode')
+            ->orderByDesc('id')
+            ->get();
+
+        $daftarAkunPilihan = User::query()
+            ->with('divisi:id,nama,deskripsi')
+            ->orderByDesc('aktif')
+            ->orderBy('name')
+            ->get(['id', 'divisi_id', 'name', 'email', 'peran', 'jabatan', 'nim', 'periode_aktif', 'aktif']);
+
+        $bukuTerbukaId = (int) $request->query('buku', $daftarBukuPeriode->first()?->id ?? 0);
+
         return view('konten-publik.index', [
             'tabAktif' => $tabAktif,
             'daftarDivisi' => $daftarDivisi,
@@ -69,6 +87,9 @@ class KontenPublikController extends Controller
             'daftarTestimoni' => $daftarTestimoni,
             'daftarFaq' => $daftarFaq,
             'daftarSubscriber' => $daftarSubscriber,
+            'daftarBukuPeriode' => $daftarBukuPeriode,
+            'daftarAkunPilihan' => $daftarAkunPilihan,
+            'bukuTerbukaId' => $bukuTerbukaId,
             'ringkasan' => [
                 'program_total' => $daftarProgram->count(),
                 'program_aktif' => $daftarProgram->where('aktif', true)->count(),
@@ -78,6 +99,8 @@ class KontenPublikController extends Controller
                 'faq_aktif' => $daftarFaq->where('aktif', true)->count(),
                 'subscriber_total' => $daftarSubscriber->count(),
                 'subscriber_aktif' => $daftarSubscriber->where('aktif', true)->count(),
+                'buku_total' => $daftarBukuPeriode->count(),
+                'buku_aktif' => $daftarBukuPeriode->where('aktif', true)->count(),
             ],
         ]);
     }

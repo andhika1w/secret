@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Peran;
 use App\Http\Requests\StoreSubscriberRequest;
+use App\Models\BukuPeriode;
 use App\Models\Divisi;
 use App\Models\Faq;
 use App\Models\Pengumuman;
@@ -169,6 +170,57 @@ class BerandaController extends Controller
      */
     private function susunBukuAngkatan($pengurusInti, $daftarDivisiProfil): array
     {
+        if (BukuPeriode::query()->exists()) {
+            $bukuManual = BukuPeriode::query()
+                ->aktif()
+                ->with('anggota')
+                ->orderBy('urutan')
+                ->orderByDesc('periode')
+                ->orderByDesc('id')
+                ->get();
+
+            return $bukuManual->map(static function (BukuPeriode $buku): array {
+                $halaman = [];
+                $perDivisi = $buku->anggota->groupBy('divisi');
+
+                foreach ($perDivisi as $namaDivisi => $anggotaDivisi) {
+                    $contoh = $anggotaDivisi->first();
+                    $halaman[] = [
+                        'tipe' => 'divider',
+                        'kicker' => 'BAGIAN / DIVISI',
+                        'judul' => strtoupper((string) $namaDivisi),
+                        'tahun' => $buku->periode,
+                        'deskripsi' => (string) ($contoh?->keterangan ?? ''),
+                    ];
+
+                    foreach ($anggotaDivisi as $orang) {
+                        $halaman[] = [
+                            'tipe' => 'member',
+                            'divisi' => strtoupper((string) $orang->divisi),
+                            'tahun' => $orang->angkatan ?: $buku->periode,
+                            'nama' => $orang->nama,
+                            'jabatan' => $orang->jabatan,
+                            'email' => $orang->email ?? '',
+                            'angkatan' => $orang->angkatan,
+                            'periode' => $buku->periode,
+                            'foto' => $orang->urlFotoProfil(),
+                            'keterangan' => (string) ($orang->keterangan ?? ''),
+                        ];
+                    }
+                }
+
+                return [
+                    'kunci' => 'buku-'.$buku->id,
+                    'label' => $buku->judul,
+                    'tahun' => $buku->periode,
+                    'subjudul' => $buku->subjudul ?: 'Edisi Periode '.$buku->periode,
+                    'deskripsi' => $buku->deskripsi,
+                    'jumlah_anggota' => $buku->anggota->count(),
+                    'halaman' => $halaman,
+                ];
+            })->values()->all();
+        }
+
         $semuaPersonel = collect();
 
         foreach ($pengurusInti as $u) {
@@ -248,47 +300,28 @@ class BerandaController extends Controller
 
         $daftarBuku = [];
 
-        $daftarBuku[] = [
-            'kunci' => 'semua',
-            'label' => 'Semua Angkatan',
-            'tahun' => '2026/2027',
-            'subjudul' => 'Edisi Lengkap Pengurus & Anggota',
-            'jumlah_anggota' => $semuaPersonel->count(),
-            'halaman' => $bangunHalaman($semuaPersonel, '2026/2027'),
-        ];
-
-        $angkatanTerurut = $semuaPersonel
-            ->pluck('angkatan')
+        $periodeTerurut = $semuaPersonel
+            ->pluck('periode')
             ->filter()
             ->unique()
             ->sortDesc()
             ->values();
 
-        foreach ($angkatanTerurut as $tahunAngkatan) {
-            $anggotaTahun = $semuaPersonel->where('angkatan', $tahunAngkatan)->values();
-            if ($anggotaTahun->isEmpty()) {
+        foreach ($periodeTerurut as $periode) {
+            $anggotaPeriode = $semuaPersonel->where('periode', $periode)->values();
+            if ($anggotaPeriode->isEmpty()) {
                 continue;
             }
 
-            $daftarBuku[] = [
-                'kunci' => 'angkatan-'.$tahunAngkatan,
-                'label' => 'Angkatan '.$tahunAngkatan,
-                'tahun' => (string) $tahunAngkatan,
-                'subjudul' => 'Buku Anggota · Angkatan '.$tahunAngkatan,
-                'jumlah_anggota' => $anggotaTahun->count(),
-                'halaman' => $bangunHalaman($anggotaTahun, (string) $tahunAngkatan),
-            ];
-        }
+            $kunci = 'periode-'.preg_replace('/[^a-zA-Z0-9]+/', '-', strtolower((string) $periode));
 
-        $tanpaAngkatan = $semuaPersonel->filter(static fn (array $o): bool => empty($o['angkatan']))->values();
-        if ($tanpaAngkatan->isNotEmpty()) {
             $daftarBuku[] = [
-                'kunci' => 'pembina',
-                'label' => 'Pembina & Penasihat',
-                'tahun' => '2026/2027',
-                'subjudul' => 'Jajaran Pembimbing & Kaprodi',
-                'jumlah_anggota' => $tanpaAngkatan->count(),
-                'halaman' => $bangunHalaman($tanpaAngkatan, '2026/2027'),
+                'kunci' => trim($kunci, '-'),
+                'label' => 'Periode '.$periode,
+                'tahun' => (string) $periode,
+                'subjudul' => 'Edisi Periode '.$periode,
+                'jumlah_anggota' => $anggotaPeriode->count(),
+                'halaman' => $bangunHalaman($anggotaPeriode, (string) $periode),
             ];
         }
 

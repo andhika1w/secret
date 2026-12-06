@@ -49,6 +49,16 @@
     border-bottom: 1px solid rgba(200, 180, 138, 0.18);
 }
 
+.bti-shelf-book {
+    filter: drop-shadow(0 12px 20px rgba(11, 31, 58, 0.24));
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms ease;
+}
+
+.bti-shelf-book:hover {
+    transform: translateY(-6px);
+    filter: drop-shadow(0 20px 28px rgba(11, 31, 58, 0.34));
+}
+
 .bti-reader-stage {
     position: relative;
     display: flex;
@@ -61,9 +71,14 @@
     overflow: hidden;
 }
 
+.bti-modal-stage {
+    max-width: 1120px;
+    height: clamp(460px, 84dvh, 720px);
+}
+
 .bti-stage-viewport {
     position: relative;
-    filter: drop-shadow(0 22px 34px rgba(11, 31, 58, 0.28));
+    filter: drop-shadow(0 26px 42px rgba(2, 8, 18, 0.62));
     transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
 }

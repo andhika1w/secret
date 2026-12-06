@@ -74,8 +74,7 @@ function buildBackCoverNode(buku) {
                 <div class="bti-cover-back-rule"></div>
                 <div class="bti-cover-back-title">Biro Teknik Informatika</div>
                 <p class="bti-cover-back-desc">
-                    Buku arsip resmi pengurus dan anggota aktif Biro Teknik Informatika.
-                    Kuatkan sinergi, gerakkan aksi nyata.
+                    ${escapeHtml(buku.deskripsi || 'Buku arsip resmi pengurus dan anggota aktif Biro Teknik Informatika. Kuatkan sinergi, gerakkan aksi nyata.')}
                 </p>
                 <div class="bti-cover-back-colophon">
                     EDISI ${escapeHtml(buku.tahun)} &bull; ${buku.halaman.length} HALAMAN ISI
@@ -184,6 +183,7 @@ export function registerBukuAnggota(Alpine) {
     Alpine.data('bukuAnggota', (daftarBuku = []) => ({
         daftarBuku,
         bukuAktifKunci: daftarBuku[0]?.kunci ?? '',
+        modalTerbuka: false,
         currentPage: 0,
         totalLeaves: 2,
         isPortrait: false,
@@ -282,31 +282,28 @@ export function registerBukuAnggota(Alpine) {
         init() {
             if (!this.bukuAktif) return;
 
-            this.$nextTick(() => {
-                this.bangunBuku(0);
-            });
-
             if (typeof ResizeObserver !== 'undefined' && this.$refs.stage) {
                 this._resizeObserver = new ResizeObserver(() => {
+                    if (!this.modalTerbuka) return;
                     clearTimeout(this._resizeTimer);
                     this._resizeTimer = setTimeout(() => {
-                        this.bangunBuku(this.currentPage);
+                        if (this.modalTerbuka) {
+                            this.bangunBuku(this.currentPage);
+                        }
                     }, 120);
                 });
                 this._resizeObserver.observe(this.$refs.stage);
             }
 
-            this._onFullscreenChange = () => {
-                this.isFullscreen = document.fullscreenElement === this.$refs.shell;
-                setTimeout(() => this.bangunBuku(this.currentPage), 120);
-            };
-            document.addEventListener('fullscreenchange', this._onFullscreenChange);
-
             this._onKeydown = (e) => {
-                if (this.tocTerbuka && e.key === 'Escape') {
-                    this.tocTerbuka = false;
+                if (!this.modalTerbuka) return;
+
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    this.tutupBuku();
                     return;
                 }
+
                 const target = e.target;
                 if (
                     target &&
@@ -314,10 +311,6 @@ export function registerBukuAnggota(Alpine) {
                 ) {
                     return;
                 }
-                const shell = this.$refs.shell;
-                if (!shell) return;
-                const activeInside = this.isFullscreen || shell.contains(document.activeElement);
-                if (!activeInside) return;
 
                 if (e.key === 'ArrowRight' || e.key === 'PageDown') {
                     e.preventDefault();
@@ -338,11 +331,30 @@ export function registerBukuAnggota(Alpine) {
 
         destroy() {
             this.hancurkanPageFlip();
+            document.body.classList.remove('overflow-hidden');
             if (this._resizeObserver) this._resizeObserver.disconnect();
             clearTimeout(this._resizeTimer);
             if (this._onKeydown) window.removeEventListener('keydown', this._onKeydown);
-            if (this._onFullscreenChange) {
-                document.removeEventListener('fullscreenchange', this._onFullscreenChange);
+        },
+
+        bukaBuku(kunci) {
+            this.bukuAktifKunci = kunci;
+            this.zoom = 1;
+            this.modalTerbuka = true;
+            document.body.classList.add('overflow-hidden');
+            this.$nextTick(() => {
+                requestAnimationFrame(() => {
+                    this.bangunBuku(0);
+                });
+            });
+        },
+
+        tutupBuku() {
+            this.modalTerbuka = false;
+            document.body.classList.remove('overflow-hidden');
+            this.hancurkanPageFlip();
+            if (this.$refs.bookHost) {
+                this.$refs.bookHost.innerHTML = '';
             }
         },
 
