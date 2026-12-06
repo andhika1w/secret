@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './buku-anggota.css';
 
 @custom-variant dark (&:where(.publik-site.dark, .publik-site.dark *));
 

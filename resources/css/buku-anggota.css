@@ -1,0 +1,704 @@
+/* ==========================================================================
+   Buku Anggota Biro TI — Hardcover StPageFlip Archival Reader Styles
+   ========================================================================== */
+
+.stf__wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.bti-reader-shell {
+    --bti-navy-950: #0a1526;
+    --bti-navy-900: #102037;
+    --bti-paper-cream: #fbf8e9;
+    --bti-ink-900: #14171f;
+    --bti-ink-800: #24272d;
+    --bti-rule-thick: #7d7b76;
+    --bti-rule-thin: #2d2b22;
+    --bti-blue: #1b7de0;
+    --bti-orange: #f57718;
+    --bti-gold: #c8b48a;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(200, 180, 138, 0.22);
+    background: radial-gradient(circle at 50% 45%, #193152 0%, #0d1c33 58%, #081222 100%);
+    color: #fbf8e9;
+    box-shadow: 0 24px 56px -20px rgba(2, 8, 18, 0.55);
+}
+
+.bti-reader-shell:fullscreen {
+    border-radius: 0;
+    border: 0;
+    height: 100dvh;
+    width: 100%;
+}
+
+.bti-reader-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem;
+    background: rgba(10, 21, 38, 0.88);
+    border-bottom: 1px solid rgba(200, 180, 138, 0.18);
+}
+
+.bti-reader-stage {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    min-height: 440px;
+    height: clamp(440px, 72dvh, 660px);
+    padding: 0.75rem 0.5rem;
+    overflow: hidden;
+}
+
+.bti-stage-viewport {
+    position: relative;
+    filter: drop-shadow(0 22px 34px rgba(11, 31, 58, 0.28));
+    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.bti-stage-viewport.is-cover-front-closed {
+    transform: translateX(-25%);
+}
+
+.bti-stage-viewport.is-cover-back-closed {
+    transform: translateX(25%);
+}
+
+.bti-stage-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 20;
+    display: inline-flex;
+    height: 44px;
+    width: 44px;
+    transform: translateY(-50%);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1px solid rgba(200, 180, 138, 0.28);
+    background: rgba(16, 32, 55, 0.8);
+    color: #fbf8e9;
+    transition: background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+}
+
+.bti-stage-arrow:hover:not(:disabled) {
+    border-color: rgba(245, 119, 24, 0.75);
+    background: rgba(24, 50, 86, 0.95);
+}
+
+.bti-stage-arrow:disabled {
+    cursor: not-allowed;
+    opacity: 0.25;
+}
+
+.bti-stage-arrow.is-prev {
+    left: 16px;
+}
+
+.bti-stage-arrow.is-next {
+    right: 16px;
+}
+
+.bti-cover-hint {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    z-index: 15;
+    transform: translateX(-50%);
+    pointer-events: none;
+    white-space: nowrap;
+    border-radius: 9999px;
+    border: 1px solid rgba(200, 180, 138, 0.28);
+    background: rgba(10, 21, 38, 0.84);
+    padding: 0.4rem 0.9rem;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: rgba(251, 248, 233, 0.92);
+    backdrop-filter: blur(6px);
+}
+
+.bti-reader-dock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 1.25rem;
+    background: rgba(10, 21, 38, 0.92);
+    border-top: 1px solid rgba(200, 180, 138, 0.18);
+}
+
+.bti-scrubber {
+    accent-color: #f57718;
+    cursor: pointer;
+    height: 6px;
+    width: 140px;
+}
+
+/* ==========================================================================
+   Page Surfaces (container-type: size -> pixel-perfect cqw / cqh scaling)
+   ========================================================================== */
+
+.stf-page {
+    overflow: hidden;
+    background: transparent;
+}
+
+.bti-page-surface {
+    container-type: size;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    user-select: none;
+    box-sizing: border-box;
+}
+
+/* --- Hard Cover Front --- */
+.bti-cover-front {
+    background: radial-gradient(circle at 52% 44%, #183359 0%, #102037 56%, #0a1526 100%);
+    color: #fbf8e9;
+}
+
+.bti-cover-dots-tr {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 34cqw;
+    height: 24cqh;
+    opacity: 0.32;
+    background-image: radial-gradient(rgba(200, 180, 138, 0.85) 1.2px, transparent 1.2px);
+    background-size: 1.6cqw 1.6cqw;
+    mask-image: radial-gradient(circle at 100% 0%, #000 35%, transparent 78%);
+}
+
+.bti-cover-dots-bl {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 34cqw;
+    height: 24cqh;
+    opacity: 0.28;
+    background-image: radial-gradient(rgba(200, 180, 138, 0.85) 1.2px, transparent 1.2px);
+    background-size: 1.6cqw 1.6cqw;
+    mask-image: radial-gradient(circle at 0% 100%, #000 35%, transparent 78%);
+}
+
+.bti-cover-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.bti-cover-spine-left {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 5.5cqw;
+    pointer-events: none;
+    z-index: 5;
+    background: linear-gradient(
+        90deg,
+        rgba(4, 10, 20, 0.55) 0%,
+        rgba(255, 255, 255, 0.14) 26%,
+        rgba(0, 0, 0, 0.25) 50%,
+        rgba(255, 255, 255, 0.06) 72%,
+        rgba(0, 0, 0, 0) 100%
+    );
+}
+
+.bti-cover-spine-right {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 5.5cqw;
+    pointer-events: none;
+    z-index: 5;
+    background: linear-gradient(
+        270deg,
+        rgba(4, 10, 20, 0.55) 0%,
+        rgba(255, 255, 255, 0.14) 26%,
+        rgba(0, 0, 0, 0.25) 50%,
+        rgba(255, 255, 255, 0.06) 72%,
+        rgba(0, 0, 0, 0) 100%
+    );
+}
+
+.bti-cover-edge-highlight {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    box-shadow: inset 0 0 0 1px rgba(200, 180, 138, 0.24);
+}
+
+.bti-cover-content {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    height: 100%;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10cqh 9cqw;
+    text-align: center;
+}
+
+.bti-cover-emblem {
+    width: 44cqw;
+    height: auto;
+    filter: drop-shadow(0 12px 22px rgba(2, 8, 18, 0.58));
+}
+
+.bti-cover-org {
+    margin-top: 5.5cqh;
+    font-size: 4.1cqw;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(251, 248, 233, 0.94);
+}
+
+.bti-cover-year {
+    margin-top: 1.5cqh;
+    font-size: 8.6cqw;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+}
+
+.bti-cover-sub {
+    margin-top: 2.2cqh;
+    border-top: 1px solid rgba(200, 180, 138, 0.4);
+    padding-top: 1.6cqh;
+    font-size: 2.45cqw;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #c8b48a;
+}
+
+/* --- Hard Cover Back --- */
+.bti-cover-back {
+    background: radial-gradient(circle at 50% 42%, #162e50 0%, #102037 58%, #0b172a 100%);
+    color: #fbf8e9;
+}
+
+.bti-cover-back-content {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    height: 100%;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2.2cqh;
+    padding: 12cqh 12cqw;
+    text-align: center;
+}
+
+.bti-cover-back-logo {
+    width: 17cqw;
+    height: auto;
+}
+
+.bti-cover-back-rule {
+    width: 24cqw;
+    height: 1.5px;
+    background: rgba(200, 180, 138, 0.55);
+}
+
+.bti-cover-back-title {
+    font-size: 3.7cqw;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #fbf8e9;
+}
+
+.bti-cover-back-desc {
+    max-width: 72cqw;
+    font-size: 2.7cqw;
+    line-height: 1.6;
+    color: rgba(251, 248, 233, 0.78);
+}
+
+.bti-cover-back-colophon {
+    margin-top: 2cqh;
+    font-size: 2.25cqw;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #c8b48a;
+}
+
+/* --- Cream Archival Inner Paper --- */
+.bti-paper {
+    background-color: #fbf8e9;
+    background-image: radial-gradient(rgba(16, 32, 55, 0.022) 1px, transparent 0);
+    background-size: 16px 16px;
+    color: #14171f;
+}
+
+.bti-gutter-right::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 6.5cqw;
+    z-index: 6;
+    pointer-events: none;
+    background: linear-gradient(
+        270deg,
+        rgba(24, 22, 16, 0.17) 0%,
+        rgba(24, 22, 16, 0.06) 42%,
+        rgba(24, 22, 16, 0) 100%
+    );
+}
+
+.bti-gutter-left::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 6.5cqw;
+    z-index: 6;
+    pointer-events: none;
+    background: linear-gradient(
+        90deg,
+        rgba(24, 22, 16, 0.17) 0%,
+        rgba(24, 22, 16, 0.06) 42%,
+        rgba(24, 22, 16, 0) 100%
+    );
+}
+
+.bti-corner-logo {
+    position: absolute;
+    top: 3.1cqh;
+    right: 9.8cqw;
+    width: 8cqw;
+    height: auto;
+    z-index: 3;
+}
+
+.bti-page-num {
+    position: absolute;
+    bottom: 2.6cqh;
+    z-index: 3;
+    font-size: 2.15cqw;
+    font-weight: 600;
+    color: rgba(20, 23, 31, 0.55);
+    font-variant-numeric: tabular-nums;
+}
+
+.bti-page-num.is-left {
+    left: 10cqw;
+}
+
+.bti-page-num.is-right {
+    right: 10cqw;
+}
+
+/* --- Layout 1: Member Profile Page --- */
+.bti-member-header {
+    position: absolute;
+    top: 6.4cqh;
+    left: 11cqw;
+    right: 19cqw;
+    height: 11.4cqh;
+    padding-left: 8cqw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.4cqh;
+}
+
+.bti-divisi-text {
+    font-size: 3.8cqw;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #102037;
+}
+
+.bti-tahun-text {
+    font-size: 3.8cqw;
+    font-weight: 800;
+    line-height: 1.05;
+    color: #102037;
+    font-variant-numeric: tabular-nums;
+}
+
+.bti-bar-thick {
+    position: absolute;
+    left: 9.6cqw;
+    right: 9.6cqw;
+    height: 0.72cqh;
+    min-height: 2px;
+    background: #7d7b76;
+    border-radius: 1px;
+}
+
+.bti-bar-top {
+    top: 18.4cqh;
+}
+
+.bti-bar-mid {
+    top: 60cqh;
+}
+
+.bti-member-photo-zone {
+    position: absolute;
+    top: 20.6cqh;
+    bottom: 41.2cqh;
+    left: 11.5cqw;
+    right: 11.5cqw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bti-member-photo-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 1cqw;
+    background: rgba(16, 32, 55, 0.045);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bti-member-photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center top;
+}
+
+.bti-member-identity {
+    position: absolute;
+    top: 61.6cqh;
+    height: 14cqh;
+    left: 10cqw;
+    right: 10cqw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85cqh;
+    text-align: center;
+}
+
+.bti-member-nama {
+    font-size: 3.55cqw;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #14171f;
+}
+
+.bti-member-jabatan {
+    font-size: 2.95cqw;
+    font-weight: 600;
+    color: #102037;
+}
+
+.bti-member-sub {
+    font-size: 2.65cqw;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: #4c515c;
+    font-variant-numeric: tabular-nums;
+}
+
+.bti-bar-thin {
+    position: absolute;
+    left: 10.2cqw;
+    right: 10.2cqw;
+    height: 1px;
+    background: #2d2b22;
+}
+
+.bti-bar-moto-top {
+    top: 76.2cqh;
+}
+
+.bti-bar-moto-bottom {
+    top: 91.4cqh;
+}
+
+.bti-member-moto {
+    position: absolute;
+    top: 77cqh;
+    bottom: 9.2cqh;
+    left: 11cqw;
+    right: 11cqw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1cqh;
+    text-align: center;
+}
+
+.bti-moto-label {
+    font-size: 2.8cqw;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #14171f;
+}
+
+.bti-moto-text {
+    font-size: 2.65cqw;
+    font-style: italic;
+    line-height: 1.48;
+    color: #24272d;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* --- Layout 2: Section / Division Divider Page --- */
+.bti-divider-layout {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    padding: 12cqh 10.5cqw 10cqh;
+    text-align: center;
+    gap: 1.8cqh;
+}
+
+.bti-divider-kicker {
+    font-size: 2.2cqw;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #f57718;
+}
+
+.bti-divider-title {
+    font-size: 5.2cqw;
+    font-weight: 800;
+    line-height: 1.08;
+    text-transform: uppercase;
+    color: #102037;
+}
+
+.bti-divider-year {
+    font-size: 3.5cqw;
+    font-weight: 700;
+    color: #1b7de0;
+    font-variant-numeric: tabular-nums;
+}
+
+.bti-divider-rule {
+    width: 100%;
+    height: 0.72cqh;
+    min-height: 2px;
+    background: #7d7b76;
+    border-radius: 1px;
+}
+
+.bti-divider-logo {
+    margin-top: 6cqh;
+    width: 16cqw;
+    height: auto;
+}
+
+.bti-divider-desc {
+    max-width: 70cqw;
+    font-size: 2.65cqw;
+    line-height: 1.55;
+    color: #4c515c;
+}
+
+.bti-divider-bottom-rule {
+    margin-top: auto;
+    width: 100%;
+    height: 1px;
+    background: #2d2b22;
+}
+
+/* --- Layout 3: Automatic Filler Endpaper --- */
+.bti-endpaper {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.8cqh;
+    padding: 12cqh 12cqw;
+    text-align: center;
+    opacity: 0.72;
+}
+
+.bti-endpaper-logo {
+    width: 13cqw;
+    height: auto;
+}
+
+.bti-endpaper-title {
+    font-size: 3cqw;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #102037;
+}
+
+.bti-endpaper-year {
+    font-size: 2.6cqw;
+    font-weight: 600;
+    color: #4c515c;
+}
+
+/* Responsive adjustments matching D:\buku */
+@media (max-width: 820px) {
+    .bti-reader-stage {
+        padding: 1rem 0.75rem;
+        min-height: 460px;
+        height: 66dvh;
+    }
+
+    .bti-stage-arrow {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .bti-reader-topbar,
+    .bti-reader-dock {
+        padding: 0.6rem 0.85rem;
+    }
+
+    .bti-scrubber {
+        width: 96px;
+    }
+
+    .bti-hide-xs {
+        display: none;
+    }
+}

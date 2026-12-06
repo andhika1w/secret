@@ -86,6 +86,7 @@ class BerandaController extends Controller
             'pengurusInti' => $direktoriProfil['pengurusInti'],
             'daftarDivisiProfil' => $direktoriProfil['daftarDivisiProfil'],
             'programInti' => $direktoriProfil['programInti'],
+            'daftarBukuAngkatan' => $direktoriProfil['daftarBukuAngkatan'],
             'deptAwal' => trim((string) $request->query('dept', 'inti')),
             'tabAwal' => in_array($request->query('tab'), ['anggota', 'program'], true)
                 ? (string) $request->query('tab')
@@ -155,7 +156,143 @@ class BerandaController extends Controller
             'pengurusInti' => $pengurusInti,
             'daftarDivisiProfil' => $daftarDivisiProfil,
             'programInti' => $programInti,
+            'daftarBukuAngkatan' => $this->susunBukuAngkatan($pengurusInti, $daftarDivisiProfil),
         ];
+    }
+
+    /**
+     * Menyusun struktur buku interaktif (StPageFlip) per angkatan beserta pembatas divisi.
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection<int, User>  $pengurusInti
+     * @param  \Illuminate\Database\Eloquent\Collection<int, Divisi>  $daftarDivisiProfil
+     * @return list<array<string, mixed>>
+     */
+    private function susunBukuAngkatan($pengurusInti, $daftarDivisiProfil): array
+    {
+        $semuaPersonel = collect();
+
+        foreach ($pengurusInti as $u) {
+            $isPembina = $u->peran->isSuperadmin();
+            $semuaPersonel->push([
+                'nama' => $u->name,
+                'email' => $u->email,
+                'jabatan' => $u->labelJabatan(),
+                'divisi' => $isPembina ? 'Pembina & Penasihat' : 'Badan Pengurus Harian',
+                'deskripsi_divisi' => $isPembina
+                    ? 'Pembimbing dan pengawas akademik yang membina arah kelembagaan Biro TI.'
+                    : 'Jajaran pengurus harian yang memimpin koordinasi dan tata kelola Biro TI.',
+                'angkatan' => $u->tahunAngkatan(),
+                'periode' => $u->periode_aktif ?: '2026/2027',
+                'foto' => $u->urlFotoProfil(),
+                'urutan_bagian' => $isPembina ? 99 : 0,
+            ]);
+        }
+
+        $urutanDivisi = 1;
+        foreach ($daftarDivisiProfil as $divisi) {
+            $deskripsi = $divisi->deskripsi ?: "Unit kerja fungsional Divisi {$divisi->nama} Biro TI.";
+            foreach ($divisi->users as $u) {
+                $semuaPersonel->push([
+                    'nama' => $u->name,
+                    'email' => $u->email,
+                    'jabatan' => $u->labelJabatan(),
+                    'divisi' => 'Divisi '.$divisi->nama,
+                    'deskripsi_divisi' => $deskripsi,
+                    'angkatan' => $u->tahunAngkatan(),
+                    'periode' => $u->periode_aktif ?: '2026/2027',
+                    'foto' => $u->urlFotoProfil(),
+                    'urutan_bagian' => $urutanDivisi,
+                ]);
+            }
+            $urutanDivisi++;
+        }
+
+        if ($semuaPersonel->isEmpty()) {
+            return [];
+        }
+
+        $bangunHalaman = static function ($koleksi, string $labelTahun): array {
+            $halaman = [];
+            $perBagian = $koleksi
+                ->sortBy('urutan_bagian')
+                ->groupBy('divisi');
+
+            foreach ($perBagian as $namaBagian => $anggotaBagian) {
+                $contoh = $anggotaBagian->first();
+                $halaman[] = [
+                    'tipe' => 'divider',
+                    'kicker' => 'BAGIAN / DIVISI',
+                    'judul' => strtoupper((string) $namaBagian),
+                    'tahun' => $labelTahun,
+                    'deskripsi' => (string) ($contoh['deskripsi_divisi'] ?? ''),
+                ];
+
+                foreach ($anggotaBagian as $orang) {
+                    $halaman[] = [
+                        'tipe' => 'member',
+                        'divisi' => strtoupper((string) $orang['divisi']),
+                        'tahun' => $orang['angkatan'] ?: $labelTahun,
+                        'nama' => $orang['nama'],
+                        'jabatan' => $orang['jabatan'],
+                        'email' => $orang['email'],
+                        'angkatan' => $orang['angkatan'],
+                        'periode' => $orang['periode'],
+                        'foto' => $orang['foto'],
+                        'keterangan' => (string) ($orang['deskripsi_divisi'] ?? ''),
+                    ];
+                }
+            }
+
+            return $halaman;
+        };
+
+        $daftarBuku = [];
+
+        $daftarBuku[] = [
+            'kunci' => 'semua',
+            'label' => 'Semua Angkatan',
+            'tahun' => '2026/2027',
+            'subjudul' => 'Edisi Lengkap Pengurus & Anggota',
+            'jumlah_anggota' => $semuaPersonel->count(),
+            'halaman' => $bangunHalaman($semuaPersonel, '2026/2027'),
+        ];
+
+        $angkatanTerurut = $semuaPersonel
+            ->pluck('angkatan')
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        foreach ($angkatanTerurut as $tahunAngkatan) {
+            $anggotaTahun = $semuaPersonel->where('angkatan', $tahunAngkatan)->values();
+            if ($anggotaTahun->isEmpty()) {
+                continue;
+            }
+
+            $daftarBuku[] = [
+                'kunci' => 'angkatan-'.$tahunAngkatan,
+                'label' => 'Angkatan '.$tahunAngkatan,
+                'tahun' => (string) $tahunAngkatan,
+                'subjudul' => 'Buku Anggota · Angkatan '.$tahunAngkatan,
+                'jumlah_anggota' => $anggotaTahun->count(),
+                'halaman' => $bangunHalaman($anggotaTahun, (string) $tahunAngkatan),
+            ];
+        }
+
+        $tanpaAngkatan = $semuaPersonel->filter(static fn (array $o): bool => empty($o['angkatan']))->values();
+        if ($tanpaAngkatan->isNotEmpty()) {
+            $daftarBuku[] = [
+                'kunci' => 'pembina',
+                'label' => 'Pembina & Penasihat',
+                'tahun' => '2026/2027',
+                'subjudul' => 'Jajaran Pembimbing & Kaprodi',
+                'jumlah_anggota' => $tanpaAngkatan->count(),
+                'halaman' => $bangunHalaman($tanpaAngkatan, '2026/2027'),
+            ];
+        }
+
+        return $daftarBuku;
     }
 
     public function program(Request $request): View

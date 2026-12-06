@@ -114,6 +114,7 @@
             'modeHalamanPenuh' => true,
             'deptAwal' => $deptAwal,
             'tabAwal' => $tabAwal,
+            'daftarBukuAngkatan' => $daftarBukuAngkatan,
         ])
     </div>
 @endsection

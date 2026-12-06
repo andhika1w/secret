@@ -673,4 +673,7 @@
             </div>
         </div>
     </div>
+
+    {{-- Buku Anggota Biro per Angkatan (Hardcover StPageFlip) --}}
+    @include('beranda.partials.buku-angkatan')
 </section>
