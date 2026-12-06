@@ -1,4 +1,10 @@
 @php
+    $opsiBagianDivisi = collect(['Badan Pengurus Harian'])
+        ->merge($daftarDivisi->map(static fn ($d): string => 'Divisi '.$d->nama))
+        ->push('Pembina & Penasihat')
+        ->unique()
+        ->values();
+
     $petaAkunJs = $daftarAkunPilihan->mapWithKeys(static function (\App\Models\User $u): array {
         $isPembina = $u->peran->isSuperadmin();
         $isBph = in_array($u->peran, [\App\Enums\Peran::Ketua, \App\Enums\Peran::BhpSekretaris, \App\Enums\Peran::BhpBendahara], true);
@@ -101,9 +107,9 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-5 sm:col-span-2 lg:col-span-3">
-                <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#0060BF]">
-                    <input type="checkbox" name="impor_anggota_aktif" value="1" checked class="h-4 w-4 accent-[#0082FF]">
-                    <span>Otomatis salin seluruh pengurus &amp; anggota aktif saat ini</span>
+                <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--ink-muted)]">
+                    <input type="checkbox" name="impor_anggota_aktif" value="1" @checked(old('impor_anggota_aktif')) class="h-4 w-4 accent-[#0082FF]">
+                    <span>Otomatis salin seluruh pengurus &amp; anggota aktif saat ini (opsional)</span>
                 </label>
                 <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--ink)]">
                     <input type="checkbox" name="aktif" value="1" checked class="h-4 w-4 accent-[#0082FF]">
@@ -265,6 +271,12 @@
                                 class="mt-4 grid gap-3 border-t border-[var(--line)] pt-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
                                 @csrf
+                                @php
+                                    $userIdsSudahDiBuku = $buku->anggota->pluck('user_id')->filter()->all();
+                                    $akunBelumMasuk = $daftarAkunPilihan->reject(
+                                        static fn (\App\Models\User $akun): bool => in_array($akun->id, $userIdsSudahDiBuku, true)
+                                    );
+                                @endphp
                                 <div class="sm:col-span-2 lg:col-span-3">
                                     <label class="field-label">Ambil Cepat dari Akun Terdaftar (Opsional — termasuk akun nonaktif/alumni)</label>
                                     <select
@@ -274,12 +286,15 @@
                                         class="field-input"
                                     >
                                         <option value="">-- Input Manual (Tanpa Tautan Akun) --</option>
-                                        @foreach ($daftarAkunPilihan as $akun)
+                                        @foreach ($akunBelumMasuk as $akun)
                                             <option value="{{ $akun->id }}">
                                                 {{ $akun->name }} — {{ $akun->labelJabatan() }}
                                                 ({{ $akun->divisi?->nama ?? 'Inti/Pembina' }}{{ $akun->aktif ? '' : ' · Nonaktif' }})
                                             </option>
                                         @endforeach
+                                        @if ($akunBelumMasuk->isEmpty())
+                                            <option value="" disabled>Semua akun terdaftar sudah dimasukkan ke buku ini</option>
+                                        @endif
                                     </select>
                                 </div>
 
@@ -295,7 +310,11 @@
 
                                 <div>
                                     <label class="field-label">Bagian / Divisi (Pembatas Bab)</label>
-                                    <input name="divisi" type="text" required maxlength="120" x-model="divisi" placeholder="Contoh: Divisi Publika" class="field-input">
+                                    <select name="divisi" required x-model="divisi" class="field-input">
+                                        @foreach ($opsiBagianDivisi as $opsiDivisi)
+                                            <option value="{{ $opsiDivisi }}">{{ $opsiDivisi }}</option>
+                                        @endforeach
+                                    </select>
                                 </div>
 
                                 <div>
@@ -527,7 +546,11 @@
                         </div>
                         <div>
                             <label class="field-label">Bagian / Divisi</label>
-                            <input name="divisi" type="text" required maxlength="120" x-model="editAnggota.divisi" class="field-input">
+                            <select name="divisi" required x-model="editAnggota.divisi" class="field-input">
+                                @foreach ($opsiBagianDivisi as $opsiDivisi)
+                                    <option value="{{ $opsiDivisi }}">{{ $opsiDivisi }}</option>
+                                @endforeach
+                            </select>
                         </div>
                         <div>
                             <label class="field-label">Angkatan</label>

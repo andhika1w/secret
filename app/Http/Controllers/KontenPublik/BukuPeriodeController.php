@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -199,7 +200,13 @@ class BukuPeriodeController extends Controller
 
         $validated = $request->validate(
             [
-                'user_id' => ['nullable', 'integer', 'exists:users,id'],
+                'user_id' => [
+                    'nullable',
+                    'integer',
+                    'exists:users,id',
+                    Rule::unique('buku_periode_anggota', 'user_id')
+                        ->where(static fn ($query) => $query->where('buku_periode_id', $buku->id)),
+                ],
                 'nama' => ['required', 'string', 'max:150'],
                 'jabatan' => ['required', 'string', 'max:120'],
                 'divisi' => ['required', 'string', 'max:120'],
@@ -210,6 +217,7 @@ class BukuPeriodeController extends Controller
                 'foto_profil' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             ],
             [
+                'user_id.unique' => 'Anggota tersebut sudah terdaftar di dalam buku periode ini.',
                 'nama.required' => 'Nama anggota wajib diisi.',
                 'jabatan.required' => 'Jabatan anggota wajib diisi.',
                 'divisi.required' => 'Bagian / divisi wajib diisi.',
