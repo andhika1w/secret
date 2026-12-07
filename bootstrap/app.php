@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAkunAktif;
 use App\Http\Middleware\EnsurePeranGrup;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'grup' => EnsurePeranGrup::class,
+        ]);
+
+        // Penonaktifan akun berlaku seketika: sesi yang masih hidup langsung diputus.
+        $middleware->web(append: [
+            EnsureAkunAktif::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('login'));

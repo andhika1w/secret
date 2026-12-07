@@ -8,6 +8,7 @@ use App\Models\SesiAbsensi;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +28,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Jaring pengaman: mode debug tidak pernah aktif di produksi walau .env salah konfigurasi,
+        // agar stack trace & isi konfigurasi tidak bocor ke pengunjung.
+        if ($this->app->isProduction() && config('app.debug')) {
+            config(['app.debug' => false]);
+            Log::warning('APP_DEBUG=true terdeteksi di lingkungan produksi dan telah dipaksa menjadi false. Perbaiki file .env.');
+        }
+
         View::composer([
             'layouts.base',
             'layouts.superadmin',

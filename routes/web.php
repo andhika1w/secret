@@ -28,6 +28,9 @@ use App\Http\Controllers\Pengumuman\PengumumanController;
 use App\Http\Controllers\Pengumuman\PengumumanPublikController;
 use App\Http\Controllers\Pengumuman\StatusPengumumanController;
 use App\Http\Controllers\ProfilController;
+use App\Http\Controllers\Proker\LpjController;
+use App\Http\Controllers\Proker\PersetujuanProkerController;
+use App\Http\Controllers\Proker\ProkerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
@@ -127,6 +130,24 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/', [ArsipDokumenController::class, 'store'])->name('store');
         Route::get('/{arsip}/unduh', [ArsipDokumenController::class, 'unduh'])->whereNumber('arsip')->name('unduh');
         Route::delete('/{arsip}', [ArsipDokumenController::class, 'destroy'])->whereNumber('arsip')->name('destroy');
+    });
+
+    Route::prefix('proker')->name('proker.')->group(function (): void {
+        Route::get('/', [ProkerController::class, 'index'])->name('index');
+        Route::get('/ekspor', [ProkerController::class, 'ekspor'])->name('ekspor');
+        Route::post('/', [ProkerController::class, 'store'])->name('store');
+        Route::get('/{proker}', [ProkerController::class, 'show'])->whereNumber('proker')->name('show');
+        Route::put('/{proker}', [ProkerController::class, 'update'])->whereNumber('proker')->name('update');
+        Route::delete('/{proker}', [ProkerController::class, 'destroy'])->whereNumber('proker')->name('destroy');
+        Route::post('/{proker}/ajukan', [ProkerController::class, 'ajukan'])->whereNumber('proker')->name('ajukan');
+        Route::get('/{proker}/proposal', [ProkerController::class, 'unduhProposal'])->whereNumber('proker')->name('proposal');
+        Route::post('/{proker}/keputusan', [PersetujuanProkerController::class, 'putuskanProker'])->whereNumber('proker')->name('keputusan');
+
+        Route::post('/{proker}/lpj', [LpjController::class, 'store'])->whereNumber('proker')->name('lpj.store');
+        Route::put('/lpj/{lpj}', [LpjController::class, 'update'])->whereNumber('lpj')->name('lpj.update');
+        Route::post('/lpj/{lpj}/ajukan', [LpjController::class, 'ajukan'])->whereNumber('lpj')->name('lpj.ajukan');
+        Route::get('/lpj/{lpj}/berkas', [LpjController::class, 'unduhBerkas'])->whereNumber('lpj')->name('lpj.berkas');
+        Route::post('/lpj/{lpj}/keputusan', [PersetujuanProkerController::class, 'putuskanLpj'])->whereNumber('lpj')->name('lpj.keputusan');
     });
 
     Route::prefix('konten-publik')->name('konten-publik.')->group(function (): void {
