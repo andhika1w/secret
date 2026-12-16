@@ -27,13 +27,97 @@ class WifiKampusValidator
     {
         $mentah = (string) PengaturanSistem::nilai('daftar_cidr_wifi_kampus', '');
 
-        if (trim($mentah) === '') {
+        return $this->parseDaftarCidr($mentah);
+    }
+
+    /**
+     * Memecah teks daftar IP/CIDR (dipisah koma, titik koma, atau spasi/baris baru).
+     *
+     * @return list<string>
+     */
+    public function parseDaftarCidr(string $mentah): array
+    {
+        $bersih = trim($mentah);
+
+        if ($bersih === '') {
             return [];
         }
 
-        $items = preg_split('/[\s,;]+/', trim($mentah)) ?: [];
+        $items = preg_split('/[\s,;]+/', $bersih) ?: [];
 
-        return array_values(array_filter(array_map('trim', $items), static fn (string $v): bool => $v !== ''));
+        return array_values(array_unique(array_filter(
+            array_map('trim', $items),
+            static fn (string $v): bool => $v !== '',
+        )));
+    }
+
+    /**
+     * Mengembalikan daftar entri IP atau CIDR yang tidak valid formatnya.
+     *
+     * @return list<string>
+     */
+    public function cariCidrTidakValid(string $mentah): array
+    {
+        $tidakValid = [];
+
+        foreach ($this->parseDaftarCidr($mentah) as $entri) {
+            if (! $this->apakahCidrAtauIpValid($entri)) {
+                $tidakValid[] = $entri;
+            }
+        }
+
+        return $tidakValid;
+    }
+
+    /**
+     * Mengonversi IP tunggal menjadi notasi CIDR /32 (IPv4) atau /128 (IPv6).
+     */
+    public function formatSebagaiCidr(?string $ip): ?string
+    {
+        if ($ip === null || trim($ip) === '') {
+            return null;
+        }
+
+        $ip = trim($ip);
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+            return $ip.'/32';
+        }
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+            return $ip.'/128';
+        }
+
+        return null;
+    }
+
+    private function apakahCidrAtauIpValid(string $entri): bool
+    {
+        if (! str_contains($entri, '/')) {
+            return filter_var($entri, FILTER_VALIDATE_IP) !== false;
+        }
+
+        $bagian = explode('/', $entri);
+        if (count($bagian) !== 2) {
+            return false;
+        }
+
+        [$ip, $prefix] = $bagian;
+        if ($prefix === '' || ! ctype_digit($prefix)) {
+            return false;
+        }
+
+        $mask = (int) $prefix;
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+            return $mask >= 0 && $mask <= 32;
+        }
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+            return $mask >= 0 && $mask <= 128;
+        }
+
+        return false;
     }
 
     /**

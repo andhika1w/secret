@@ -244,7 +244,7 @@
                     </div>
 
                     <div class="pt-1">
-                        <button type="submit" class="btn-primary">
+                        <button type="submit" class="btn-primary inline-flex h-10 cursor-pointer items-center justify-center px-5 text-sm font-semibold shadow-sm">
                             Simpan Kontak &amp; Alamat
                         </button>
                     </div>

@@ -14,6 +14,7 @@ use App\Services\PersetujuanBerjenjangService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -158,31 +159,26 @@ class ProkerController extends Controller
         }
 
         $validated = $request->validate(
-            [
+            array_merge([
                 'judul' => ['required', 'string', 'max:200'],
                 'periode' => ['required', 'string', 'max:20'],
                 'deskripsi' => ['required', 'string', 'max:4000'],
                 'anggaran_rencana' => ['required', 'integer', 'min:0', 'max:999999999999'],
                 'tanggal_mulai' => ['required', 'date'],
                 'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
-                'berkas_proposal' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx', 'max:10240'],
                 'langsung_ajukan' => ['nullable', 'boolean'],
-            ],
-            [
+            ], $this->aturanValidasiProposal($request)),
+            array_merge([
                 'judul.required' => 'Judul program kerja wajib diisi.',
                 'periode.required' => 'Periode kepengurusan wajib diisi.',
                 'deskripsi.required' => 'Deskripsi program kerja wajib diisi.',
                 'anggaran_rencana.required' => 'Rencana anggaran wajib diisi.',
                 'tanggal_mulai.required' => 'Tanggal mulai wajib diisi.',
                 'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
-                'berkas_proposal.mimes' => 'Berkas proposal harus berformat PDF, DOC, DOCX, XLS, atau XLSX.',
-                'berkas_proposal.max' => 'Ukuran berkas proposal maksimal 10 MB.',
-            ],
+            ], $this->pesanValidasiProposal()),
         );
 
-        $pathProposal = $request->hasFile('berkas_proposal')
-            ? $request->file('berkas_proposal')->store('proker-proposal', 'local')
-            : null;
+        $lampiranBaru = $this->simpanBerkasProposal($request);
 
         try {
             $proker = Proker::query()->create([
@@ -195,13 +191,14 @@ class ProkerController extends Controller
                 'anggaran_rencana' => (int) $validated['anggaran_rencana'],
                 'tanggal_mulai' => $validated['tanggal_mulai'],
                 'tanggal_selesai' => $validated['tanggal_selesai'],
-                'berkas_proposal' => $pathProposal,
+                'berkas_proposal' => $lampiranBaru[0]['path'] ?? null,
+                'lampiran_proposal' => $lampiranBaru !== [] ? $lampiranBaru : null,
                 'status' => Proker::STATUS_DRAF,
             ]);
         } catch (Throwable $e) {
-            // Simpan data gagal: buang berkas yang telanjur terunggah agar tidak menjadi yatim.
-            if ($pathProposal !== null) {
-                Storage::disk('local')->delete($pathProposal);
+            // Simpan data gagal: buang seluruh berkas yang telanjur terunggah agar tidak menjadi yatim.
+            foreach ($lampiranBaru as $item) {
+                Storage::disk('local')->delete($item['path']);
             }
 
             throw $e;
@@ -238,29 +235,24 @@ class ProkerController extends Controller
         }
 
         $validated = $request->validate(
-            [
+            array_merge([
                 'judul' => ['required', 'string', 'max:200'],
                 'periode' => ['required', 'string', 'max:20'],
                 'deskripsi' => ['required', 'string', 'max:4000'],
                 'anggaran_rencana' => ['required', 'integer', 'min:0', 'max:999999999999'],
                 'tanggal_mulai' => ['required', 'date'],
                 'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
-                'berkas_proposal' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx', 'max:10240'],
-            ],
-            [
+            ], $this->aturanValidasiProposal($request)),
+            array_merge([
                 'judul.required' => 'Judul program kerja wajib diisi.',
                 'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
-                'berkas_proposal.mimes' => 'Berkas proposal harus berformat PDF, DOC, DOCX, XLS, atau XLSX.',
-                'berkas_proposal.max' => 'Ukuran berkas proposal maksimal 10 MB.',
-            ],
+            ], $this->pesanValidasiProposal()),
         );
 
-        $pathBaru = $request->hasFile('berkas_proposal')
-            ? $request->file('berkas_proposal')->store('proker-proposal', 'local')
-            : null;
+        $lampiranBaru = $this->simpanBerkasProposal($request);
 
         try {
-            $pathLama = DB::transaction(function () use ($proker, $user, $validated, $pathBaru): ?string {
+            $pathsLama = DB::transaction(function () use ($proker, $user, $validated, $lampiranBaru): array {
                 // Kunci & periksa ulang: Proker yang baru saja diajukan tidak boleh diubah lagi.
                 $terkunci = Proker::query()->whereKey($proker->getKey())->lockForUpdate()->first();
 
@@ -268,34 +260,45 @@ class ProkerController extends Controller
                     abort(Response::HTTP_FORBIDDEN, 'Program kerja ini sudah diajukan dan tidak dapat diubah lagi.');
                 }
 
-                $pathLama = $terkunci->berkas_proposal;
+                $pathsLama = $terkunci->semuaPathProposal();
 
-                $terkunci->update([
+                $payload = [
                     'judul' => trim($validated['judul']),
                     'periode' => trim($validated['periode']),
                     'deskripsi' => trim($validated['deskripsi']),
                     'anggaran_rencana' => (int) $validated['anggaran_rencana'],
                     'tanggal_mulai' => $validated['tanggal_mulai'],
                     'tanggal_selesai' => $validated['tanggal_selesai'],
-                    'berkas_proposal' => $pathBaru ?? $pathLama,
-                ]);
+                ];
+
+                if ($lampiranBaru !== []) {
+                    $payload['berkas_proposal'] = $lampiranBaru[0]['path'];
+                    $payload['lampiran_proposal'] = $lampiranBaru;
+                }
+
+                $terkunci->update($payload);
 
                 $proker->setRawAttributes($terkunci->getAttributes(), true);
 
-                return $pathLama;
+                return $pathsLama;
             });
         } catch (Throwable $e) {
             // Data gagal disimpan: berkas lama tetap utuh, hanya berkas baru yang dibuang.
-            if ($pathBaru !== null) {
-                Storage::disk('local')->delete($pathBaru);
+            foreach ($lampiranBaru as $item) {
+                Storage::disk('local')->delete($item['path']);
             }
 
             throw $e;
         }
 
         // Berkas lama baru dihapus setelah data sukses tersimpan.
-        if ($pathBaru !== null && $pathLama !== null && $pathLama !== $pathBaru) {
-            Storage::disk('local')->delete($pathLama);
+        if ($lampiranBaru !== []) {
+            $pathsBaru = array_column($lampiranBaru, 'path');
+            foreach ($pathsLama as $lama) {
+                if (! in_array($lama, $pathsBaru, true)) {
+                    Storage::disk('local')->delete($lama);
+                }
+            }
         }
 
         LogAktivitas::catat(
@@ -332,9 +335,8 @@ class ProkerController extends Controller
         $user = $request->user();
 
         $judul = $proker->judul;
-        $proposal = $proker->berkas_proposal;
 
-        DB::transaction(function () use ($proker, $user): void {
+        $pathsProposal = DB::transaction(function () use ($proker, $user): array {
             // Kunci & periksa ulang di dalam transaksi agar tidak bisa menghapus Proker yang baru saja diajukan.
             $terkunci = Proker::query()->whereKey($proker->getKey())->lockForUpdate()->first();
 
@@ -342,11 +344,14 @@ class ProkerController extends Controller
                 abort(Response::HTTP_FORBIDDEN, 'Hanya draf program kerja yang belum pernah diajukan yang dapat dihapus.');
             }
 
+            $paths = $terkunci->semuaPathProposal();
             $terkunci->delete();
+
+            return $paths;
         });
 
-        if ($proposal) {
-            Storage::disk('local')->delete($proposal);
+        foreach ($pathsProposal as $path) {
+            Storage::disk('local')->delete($path);
         }
 
         LogAktivitas::catat(
@@ -370,14 +375,92 @@ class ProkerController extends Controller
             abort(Response::HTTP_FORBIDDEN, 'Anda tidak memiliki akses untuk mengunduh proposal ini.');
         }
 
-        if (! $proker->berkas_proposal || ! Storage::disk('local')->exists($proker->berkas_proposal)) {
+        $daftarProposal = $proker->daftarProposal();
+        $indeks = max(0, (int) $request->query('berkas', 0));
+        $item = $daftarProposal[$indeks] ?? null;
+
+        if ($item === null || ! Storage::disk('local')->exists($item['path'])) {
             abort(Response::HTTP_NOT_FOUND, 'Berkas proposal tidak ditemukan.');
         }
 
-        $ekstensi = pathinfo($proker->berkas_proposal, PATHINFO_EXTENSION) ?: 'pdf';
-        $namaUnduh = 'proposal-proker-'.$proker->id.'.'.$ekstensi;
+        return Storage::disk('local')->download($item['path'], $item['nama']);
+    }
 
-        return Storage::disk('local')->download($proker->berkas_proposal, $namaUnduh);
+    /**
+     * Mendukung unggahan array `berkas_proposal[]` (maksimal 3 berkas) maupun berkas tunggal.
+     *
+     * @return array<string, list<string>>
+     */
+    private function aturanValidasiProposal(Request $request): array
+    {
+        if (is_array($request->file('berkas_proposal'))) {
+            return [
+                'berkas_proposal' => ['nullable', 'array', 'max:3'],
+                'berkas_proposal.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx', 'max:10240'],
+            ];
+        }
+
+        return [
+            'berkas_proposal' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx', 'max:10240'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function pesanValidasiProposal(): array
+    {
+        return [
+            'berkas_proposal.max' => 'Berkas proposal maksimal 3 file.',
+            'berkas_proposal.mimes' => 'Berkas proposal harus berformat PDF, DOC, DOCX, XLS, atau XLSX.',
+            'berkas_proposal.*.mimes' => 'Setiap berkas proposal harus berformat PDF, DOC, DOCX, XLS, atau XLSX.',
+            'berkas_proposal.*.max' => 'Ukuran setiap berkas proposal maksimal 10 MB.',
+        ];
+    }
+
+    /**
+     * Menyimpan hingga 3 berkas proposal secara atomik ke penyimpanan privat.
+     *
+     * @return list<array{path: string, nama: string, ukuran: int}>
+     */
+    private function simpanBerkasProposal(Request $request): array
+    {
+        if (! $request->hasFile('berkas_proposal')) {
+            return [];
+        }
+
+        $rawFiles = $request->file('berkas_proposal');
+        /** @var list<UploadedFile> $files */
+        $files = is_array($rawFiles) ? array_values($rawFiles) : [$rawFiles];
+
+        $tersimpan = [];
+
+        try {
+            foreach ($files as $idx => $file) {
+                $path = $file->store('proker-proposal', 'local');
+                $ekstensi = strtolower($file->getClientOriginalExtension() ?: pathinfo($path, PATHINFO_EXTENSION) ?: 'pdf');
+                $namaDasar = pathinfo(basename($file->getClientOriginalName()), PATHINFO_FILENAME);
+                $namaBersih = trim((string) preg_replace('/[^\p{L}\p{N}._\- ]+/u', '-', $namaDasar), ' .-');
+                if ($namaBersih === '') {
+                    $namaBersih = 'proposal-'.($idx + 1);
+                }
+                $namaUnduh = mb_substr($namaBersih, 0, 120).'.'.$ekstensi;
+
+                $tersimpan[] = [
+                    'path' => $path,
+                    'nama' => $namaUnduh,
+                    'ukuran' => (int) ($file->getSize() ?: 0),
+                ];
+            }
+        } catch (Throwable $e) {
+            foreach ($tersimpan as $item) {
+                Storage::disk('local')->delete($item['path']);
+            }
+
+            throw $e;
+        }
+
+        return $tersimpan;
     }
 
     public function ekspor(Request $request, ExcelExporter $exporter): StreamedResponse

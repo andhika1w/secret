@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
     'tanggal_mulai',
     'tanggal_selesai',
     'berkas_proposal',
+    'lampiran_proposal',
     'status',
     'catatan_revisi',
 ])]
@@ -159,6 +160,60 @@ class Proker extends Model
         return $this->status === self::STATUS_DISETUJUI_KAPRODI;
     }
 
+    /**
+     * Mengembalikan daftar berkas proposal (maksimal 3) dengan kompatibilitas data lama.
+     *
+     * @return list<array{path: string, nama: string, ukuran: int|null}>
+     */
+    public function daftarProposal(): array
+    {
+        $lampiran = $this->lampiran_proposal;
+
+        if (is_array($lampiran) && $lampiran !== []) {
+            $hasil = [];
+            foreach ($lampiran as $item) {
+                if (is_array($item) && ! empty($item['path'])) {
+                    $hasil[] = [
+                        'path' => (string) $item['path'],
+                        'nama' => ! empty($item['nama']) ? (string) $item['nama'] : basename((string) $item['path']),
+                        'ukuran' => isset($item['ukuran']) ? (int) $item['ukuran'] : null,
+                    ];
+                }
+            }
+
+            if ($hasil !== []) {
+                return $hasil;
+            }
+        }
+
+        if (! empty($this->berkas_proposal)) {
+            return [[
+                'path' => (string) $this->berkas_proposal,
+                'nama' => basename((string) $this->berkas_proposal),
+                'ukuran' => null,
+            ]];
+        }
+
+        return [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function semuaPathProposal(): array
+    {
+        $paths = array_map(
+            static fn (array $item): string => $item['path'],
+            $this->daftarProposal(),
+        );
+
+        if (! empty($this->berkas_proposal)) {
+            $paths[] = (string) $this->berkas_proposal;
+        }
+
+        return array_values(array_unique(array_filter($paths)));
+    }
+
     public function labelStatus(): string
     {
         return self::STATUS_LABELS[$this->status] ?? ucfirst(str_replace('_', ' ', $this->status));
@@ -167,11 +222,11 @@ class Proker extends Model
     public function kelasBadgeStatus(): string
     {
         return match ($this->status) {
-            self::STATUS_DISETUJUI_KAPRODI => 'bg-emerald-100 text-emerald-800',
-            self::STATUS_PERLU_REVISI => 'bg-amber-100 text-amber-800',
-            self::STATUS_DITOLAK => 'bg-rose-100 text-rose-800',
-            self::STATUS_DRAF => 'bg-slate-200 text-slate-700',
-            default => 'bg-[#0082FF]/12 text-[#0060BF]',
+            self::STATUS_DISETUJUI_KAPRODI => 'border-emerald-200 bg-emerald-100 text-emerald-800',
+            self::STATUS_PERLU_REVISI => 'border-amber-200 bg-amber-100 text-amber-800',
+            self::STATUS_DITOLAK => 'border-rose-200 bg-rose-100 text-rose-800',
+            self::STATUS_DRAF => 'border-slate-300 bg-slate-200 text-slate-700',
+            default => 'border-[#0082FF]/25 bg-[#0082FF]/12 text-[#0060BF]',
         };
     }
 
@@ -184,6 +239,7 @@ class Proker extends Model
             'anggaran_rencana' => 'integer',
             'tanggal_mulai' => 'date',
             'tanggal_selesai' => 'date',
+            'lampiran_proposal' => 'array',
         ];
     }
 }

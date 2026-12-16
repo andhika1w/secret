@@ -175,4 +175,65 @@ class ProkerLpjSecurityTest extends TestCase
 
         $this->actingAs($anggota)->get(route('proker.lpj.berkas', $lpj))->assertOk();
     }
+
+    public function test_unggah_proposal_mendukung_hingga_3_berkas_dan_menolak_lebih_dari_3_berkas(): void
+    {
+        Storage::fake('local');
+
+        $divisi = Divisi::query()->create(['kode' => 'RPL', 'nama' => 'Divisi RPL', 'aktif' => true]);
+        $kadiv = User::factory()->create([
+            'divisi_id' => $divisi->id,
+            'peran' => Peran::KetuaDivisi,
+            'jabatan' => 'Kadiv RPL',
+        ]);
+
+        // 4 berkas proposal wajib ditolak (maksimal 3)
+        $this->actingAs($kadiv)->post(route('proker.store'), [
+            'judul' => 'Proker Empat Berkas',
+            'periode' => '2026/2027',
+            'deskripsi' => 'Uji batas maksimal 3 berkas.',
+            'anggaran_rencana' => 500000,
+            'tanggal_mulai' => '2026-12-20',
+            'tanggal_selesai' => '2026-12-21',
+            'berkas_proposal' => [
+                UploadedFile::fake()->create('satu.pdf', 50, 'application/pdf'),
+                UploadedFile::fake()->create('dua.pdf', 50, 'application/pdf'),
+                UploadedFile::fake()->create('tiga.pdf', 50, 'application/pdf'),
+                UploadedFile::fake()->create('empat.pdf', 50, 'application/pdf'),
+            ],
+        ])->assertSessionHasErrors('berkas_proposal');
+
+        // 3 berkas proposal lolos, tersimpan, dan masing-masing dapat diunduh
+        $this->actingAs($kadiv)->post(route('proker.store'), [
+            'judul' => 'Proker Tiga Berkas',
+            'periode' => '2026/2027',
+            'deskripsi' => 'Proposal utama, RAB, dan susunan acara.',
+            'anggaran_rencana' => 1200000,
+            'tanggal_mulai' => '2026-12-20',
+            'tanggal_selesai' => '2026-12-21',
+            'berkas_proposal' => [
+                UploadedFile::fake()->create('proposal-utama.pdf', 80, 'application/pdf'),
+                UploadedFile::fake()->create('rab-kegiatan.xlsx', 40, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+                UploadedFile::fake()->create('susunan-acara.docx', 40, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $proker = Proker::query()->where('judul', 'Proker Tiga Berkas')->firstOrFail();
+        $daftar = $proker->daftarProposal();
+
+        $this->assertCount(3, $daftar);
+
+        $this->actingAs($kadiv)->get(route('proker.proposal', ['proker' => $proker, 'berkas' => 0]))->assertOk();
+        $this->actingAs($kadiv)->get(route('proker.proposal', ['proker' => $proker, 'berkas' => 1]))->assertOk();
+        $this->actingAs($kadiv)->get(route('proker.proposal', ['proker' => $proker, 'berkas' => 2]))->assertOk();
+        $this->actingAs($kadiv)->get(route('proker.proposal', ['proker' => $proker, 'berkas' => 3]))->assertNotFound();
+
+        // Saat draf dihapus, ketiga berkas di storage ikut dibersihkan
+        $paths = $proker->semuaPathProposal();
+        $this->actingAs($kadiv)->delete(route('proker.destroy', $proker))->assertRedirect(route('proker.index'));
+
+        foreach ($paths as $path) {
+            Storage::disk('local')->assertMissing($path);
+        }
+    }
 }

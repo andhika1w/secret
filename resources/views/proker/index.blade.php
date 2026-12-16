@@ -5,6 +5,7 @@
 @section('content')
     <div
         x-data="{ bukaFormBaru: @js($errors->any()) }"
+        @keydown.escape.window="bukaFormBaru = false"
         class="space-y-6"
     >
         {{-- Header --}}
@@ -12,7 +13,7 @@
             <div class="h-1.5 bg-gradient-to-r from-[#0082FF] to-[#FF6600]"></div>
             <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#0082FF]">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-text)]">
                         Alur Persetujuan 4 Tahap
                     </p>
                     <h1 class="mt-1 text-xl font-extrabold tracking-tight text-[var(--ink)]">
@@ -23,11 +24,11 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5">
+                <div class="flex shrink-0 flex-wrap items-center gap-2.5">
                     @if ($user->peran->bisaEksporLaporan())
                         <a
                             href="{{ route('proker.ekspor', request()->query()) }}"
-                            class="inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-white px-3.5 py-2 text-xs font-bold text-[var(--ink)] no-underline transition-colors hover:bg-[var(--surface-muted)]"
+                            class="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-[var(--line)] bg-white px-3.5 text-xs font-bold text-[var(--ink)] no-underline transition-colors hover:bg-[var(--surface-muted)]"
                         >
                             <svg aria-hidden="true" class="h-4 w-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
                                 <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z" />
@@ -40,13 +41,13 @@
                     @if ($bisaBuatProker)
                         <button
                             type="button"
-                            @click="bukaFormBaru = !bukaFormBaru"
-                            class="btn-primary inline-flex cursor-pointer items-center gap-2"
+                            @click="bukaFormBaru = true"
+                            class="btn-primary inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-4 text-xs font-semibold shadow-sm"
                         >
                             <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                                 <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
                             </svg>
-                            <span x-text="bukaFormBaru ? 'Tutup Form Proker' : 'Ajukan Proker Baru'"></span>
+                            <span>Ajukan Proker Baru</span>
                         </button>
                     @endif
                 </div>
@@ -71,9 +72,9 @@
                         'border-[var(--line)] bg-white hover:border-[#FF6600]/60' => ! $hanyaGiliranSaya,
                     ])
                 >
-                    <p class="text-[11px] font-semibold text-[#FF6600]">Menunggu Giliran Saya</p>
+                    <p class="text-[11px] font-semibold text-orange-700">Menunggu Giliran Saya</p>
                     <div class="mt-1 flex items-baseline justify-between gap-2">
-                        <p class="font-mono-num text-2xl font-extrabold text-[#FF6600]">
+                        <p class="font-mono-num text-2xl font-extrabold text-orange-700">
                             {{ $ringkasan['giliran_saya'] }}
                         </p>
                         <span class="text-[10px] font-bold text-[var(--ink-muted)]">
@@ -105,170 +106,187 @@
             </div>
         </section>
 
-        {{-- Form Buat Proker Baru (khusus Ketua Divisi) --}}
+        {{-- Modal Pop-Up Buat Proker Baru (khusus Ketua Divisi) --}}
         @if ($bisaBuatProker)
-            <section
+            <div
                 x-show="bukaFormBaru"
                 x-cloak
-                class="overflow-hidden rounded-2xl border border-[#0082FF]/35 bg-white shadow-sm"
+                x-transition.opacity
+                @click.self="bukaFormBaru = false"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="judul-modal-proker-baru"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
             >
-                <div class="border-b border-[var(--line)] bg-[#0082FF]/[0.04] px-5 py-3.5">
-                    <h2 class="text-sm font-bold text-[var(--ink)]">
-                        Form Pengajuan Program Kerja — {{ $user->divisi?->nama }}
-                    </h2>
-                    <p class="text-xs text-[var(--ink-muted)]">
-                        Simpan sebagai draf terlebih dahulu atau langsung ajukan ke tahap Verifikasi BHP.
-                    </p>
-                </div>
+                <div class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--line)] bg-white shadow-2xl">
+                    <div class="h-1.5 bg-gradient-to-r from-[#0082FF] to-[#FF6600]"></div>
 
-                <form
-                    method="POST"
-                    action="{{ route('proker.store') }}"
-                    enctype="multipart/form-data"
-                    class="grid grid-cols-1 gap-4 p-5 md:grid-cols-2"
-                >
-                    @csrf
-
-                    <div class="md:col-span-2">
-                        <label class="field-label" for="judul">Judul Program Kerja</label>
-                        <input
-                            id="judul"
-                            name="judul"
-                            type="text"
-                            required
-                            maxlength="200"
-                            value="{{ old('judul') }}"
-                            placeholder="Contoh: Workshop Pengembangan Web Modern & Cloud"
-                            class="field-input mt-1"
-                        >
-                        @error('judul')
-                            <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div>
-                        <label class="field-label" for="periode">Periode Kepengurusan</label>
-                        <input
-                            id="periode"
-                            name="periode"
-                            type="text"
-                            required
-                            maxlength="20"
-                            value="{{ old('periode', $user->periode_aktif ?: '2026/2027') }}"
-                            placeholder="2026/2027"
-                            class="field-input mt-1"
-                        >
-                        @error('periode')
-                            <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div>
-                        <label class="field-label" for="anggaran_rencana">Rencana Anggaran (Rp)</label>
-                        <input
-                            id="anggaran_rencana"
-                            name="anggaran_rencana"
-                            type="number"
-                            min="0"
-                            step="1000"
-                            required
-                            value="{{ old('anggaran_rencana', 0) }}"
-                            class="field-input font-mono-num mt-1"
-                        >
-                        @error('anggaran_rencana')
-                            <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div>
-                        <label class="field-label" for="tanggal_mulai">Tanggal Mulai</label>
-                        <input
-                            id="tanggal_mulai"
-                            name="tanggal_mulai"
-                            type="date"
-                            required
-                            value="{{ old('tanggal_mulai') }}"
-                            class="field-input mt-1"
-                        >
-                        @error('tanggal_mulai')
-                            <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div>
-                        <label class="field-label" for="tanggal_selesai">Tanggal Selesai</label>
-                        <input
-                            id="tanggal_selesai"
-                            name="tanggal_selesai"
-                            type="date"
-                            required
-                            value="{{ old('tanggal_selesai') }}"
-                            class="field-input mt-1"
-                        >
-                        @error('tanggal_selesai')
-                            <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="md:col-span-2">
-                        <label class="field-label" for="deskripsi">Deskripsi &amp; Sasaran Kegiatan</label>
-                        <textarea
-                            id="deskripsi"
-                            name="deskripsi"
-                            rows="4"
-                            required
-                            maxlength="4000"
-                            placeholder="Jelaskan latar belakang, tujuan, target peserta, dan indikator keberhasilan program kerja..."
-                            class="field-textarea mt-1"
-                        >{{ old('deskripsi') }}</textarea>
-                        @error('deskripsi')
-                            <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="md:col-span-2">
-                        <label class="field-label" for="berkas_proposal">
-                            Unggah Berkas Proposal <span class="font-normal text-[var(--ink-muted)]">(Opsional — PDF, DOC, DOCX, XLS, XLSX, maks 10 MB)</span>
-                        </label>
-                        <input
-                            id="berkas_proposal"
-                            name="berkas_proposal"
-                            type="file"
-                            accept=".pdf,.doc,.docx,.xls,.xlsx"
-                            class="field-input mt-1 file:mr-3 file:rounded-lg file:border-0 file:bg-[#0082FF]/10 file:px-3 file:py-1 file:text-xs file:font-bold file:text-[#0082FF]"
-                        >
-                        @error('berkas_proposal')
-                            <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="flex flex-col gap-3 border-t border-[var(--line)] pt-4 sm:flex-row sm:items-center sm:justify-between md:col-span-2">
-                        <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--ink)]">
-                            <input
-                                type="checkbox"
-                                name="langsung_ajukan"
-                                value="1"
-                                @checked(old('langsung_ajukan'))
-                                class="h-4 w-4 rounded accent-[#0082FF]"
-                            >
-                            <span>Langsung ajukan ke tahap Verifikasi BHP setelah disimpan</span>
-                        </label>
-
-                        <div class="flex items-center gap-2">
-                            <button
-                                type="button"
-                                @click="bukaFormBaru = false"
-                                class="cursor-pointer rounded-xl border border-[var(--line)] bg-white px-4 py-2 text-xs font-bold text-[var(--ink-muted)] hover:bg-[var(--surface-muted)]"
-                            >
-                                Batal
-                            </button>
-                            <button type="submit" class="btn-primary cursor-pointer">
-                                Simpan Program Kerja
-                            </button>
+                    <div class="flex items-start justify-between gap-3 border-b border-[var(--line)] bg-[#0082FF]/[0.04] px-5 py-4">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-text)]">
+                                Pengajuan Program Kerja
+                            </p>
+                            <h2 id="judul-modal-proker-baru" class="mt-0.5 text-base font-bold text-[var(--ink)]">
+                                Form Proker Baru — {{ $user->divisi?->nama }}
+                            </h2>
+                            <p class="mt-0.5 text-xs text-[var(--ink-muted)]">
+                                Simpan sebagai draf terlebih dahulu atau langsung ajukan ke tahap Verifikasi BHP.
+                            </p>
                         </div>
+
+                        <button
+                            type="button"
+                            @click="bukaFormBaru = false"
+                            aria-label="Tutup pop-up pengajuan proker"
+                            class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]"
+                        >
+                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                            </svg>
+                        </button>
                     </div>
-                </form>
-            </section>
+
+                    <form
+                        method="POST"
+                        action="{{ route('proker.store') }}"
+                        enctype="multipart/form-data"
+                        class="grid grid-cols-1 gap-4 p-5 md:grid-cols-2"
+                    >
+                        @csrf
+
+                        <div class="md:col-span-2">
+                            <label class="field-label" for="judul">Judul Program Kerja</label>
+                            <input
+                                id="judul"
+                                name="judul"
+                                type="text"
+                                required
+                                maxlength="200"
+                                value="{{ old('judul') }}"
+                                placeholder="Contoh: Workshop Pengembangan Web Modern & Cloud"
+                                class="field-input mt-1"
+                            >
+                            @error('judul')
+                                <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label class="field-label" for="periode">Periode Kepengurusan</label>
+                            <input
+                                id="periode"
+                                name="periode"
+                                type="text"
+                                required
+                                maxlength="20"
+                                value="{{ old('periode', $user->periode_aktif ?: '2026/2027') }}"
+                                placeholder="2026/2027"
+                                class="field-input mt-1"
+                            >
+                            @error('periode')
+                                <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label class="field-label" for="anggaran_rencana">Rencana Anggaran (Rp)</label>
+                            <input
+                                id="anggaran_rencana"
+                                name="anggaran_rencana"
+                                type="number"
+                                min="0"
+                                step="1000"
+                                required
+                                value="{{ old('anggaran_rencana', 0) }}"
+                                class="field-input font-mono-num mt-1"
+                            >
+                            @error('anggaran_rencana')
+                                <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label class="field-label" for="tanggal_mulai">Tanggal Mulai</label>
+                            <input
+                                id="tanggal_mulai"
+                                name="tanggal_mulai"
+                                type="date"
+                                required
+                                value="{{ old('tanggal_mulai') }}"
+                                class="field-input mt-1"
+                            >
+                            @error('tanggal_mulai')
+                                <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label class="field-label" for="tanggal_selesai">Tanggal Selesai</label>
+                            <input
+                                id="tanggal_selesai"
+                                name="tanggal_selesai"
+                                type="date"
+                                required
+                                value="{{ old('tanggal_selesai') }}"
+                                class="field-input mt-1"
+                            >
+                            @error('tanggal_selesai')
+                                <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label class="field-label" for="deskripsi">Deskripsi &amp; Sasaran Kegiatan</label>
+                            <textarea
+                                id="deskripsi"
+                                name="deskripsi"
+                                rows="4"
+                                required
+                                maxlength="4000"
+                                placeholder="Jelaskan latar belakang, tujuan, target peserta, dan indikator keberhasilan program kerja..."
+                                class="field-textarea mt-1"
+                            >{{ old('deskripsi') }}</textarea>
+                            @error('deskripsi')
+                                <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="md:col-span-2">
+                            @include('proker.partials.input-proposal', [
+                                'idInput' => 'berkas_proposal',
+                                'judulLabel' => 'Unggah Berkas Proposal',
+                                'keteranganLabel' => '(Opsional — maksimal 3 berkas)',
+                            ])
+                        </div>
+
+                        <div class="flex flex-col gap-3 border-t border-[var(--line)] pt-4 sm:flex-row sm:items-center sm:justify-between md:col-span-2">
+                            <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                                <input
+                                    type="checkbox"
+                                    name="langsung_ajukan"
+                                    value="1"
+                                    @checked(old('langsung_ajukan'))
+                                    class="h-4 w-4 rounded accent-[#0082FF]"
+                                >
+                                <span>Langsung ajukan ke tahap Verifikasi BHP setelah disimpan</span>
+                            </label>
+
+                            <div class="flex items-center justify-end gap-2">
+                                <button
+                                    type="button"
+                                    @click="bukaFormBaru = false"
+                                    class="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--line)] bg-white px-4 text-xs font-bold text-[var(--ink-muted)] hover:bg-[var(--surface-muted)]"
+                                >
+                                    Batal
+                                </button>
+                                <button type="submit" class="btn-primary inline-flex h-10 cursor-pointer items-center px-4 text-xs font-semibold shadow-sm">
+                                    Simpan Program Kerja
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
         @endif
 
         {{-- Filter Bar --}}
@@ -326,14 +344,14 @@
                     </select>
                 </div>
 
-                <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-5">
-                    <button type="submit" class="btn-primary cursor-pointer">
+                <div class="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-5">
+                    <button type="submit" class="btn-primary inline-flex h-10 cursor-pointer items-center px-4 text-xs font-semibold shadow-sm">
                         Terapkan Filter
                     </button>
                     @if ($cari !== '' || $filterDivisi !== '' || $filterStatus !== '' || $filterPeriode !== '' || $hanyaGiliranSaya)
                         <a
                             href="{{ route('proker.index') }}"
-                            class="inline-flex items-center rounded-xl border border-[var(--line)] bg-white px-3.5 py-2 text-xs font-bold text-[var(--ink-muted)] no-underline hover:bg-[var(--surface-muted)]"
+                            class="inline-flex h-10 items-center rounded-xl border border-[var(--line)] bg-white px-3.5 text-xs font-bold text-[var(--ink-muted)] no-underline hover:bg-[var(--surface-muted)]"
                         >
                             Reset Filter
                         </a>

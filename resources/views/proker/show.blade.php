@@ -44,17 +44,27 @@
                         </h1>
                     </div>
 
-                    @if ($proker->berkas_proposal)
-                        <a
-                            href="{{ route('proker.proposal', $proker) }}"
-                            class="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#0082FF]/30 bg-[#0082FF]/10 px-3.5 py-2 text-xs font-bold text-[#0082FF] no-underline transition-colors hover:bg-[#0082FF] hover:text-white"
-                        >
-                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z" />
-                                <path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" />
-                            </svg>
-                            <span>Unduh Proposal</span>
-                        </a>
+                    @php
+                        $daftarProposal = $proker->daftarProposal();
+                    @endphp
+                    @if ($daftarProposal !== [])
+                        <div class="flex flex-wrap items-center gap-2">
+                            @foreach ($daftarProposal as $idx => $itemProposal)
+                                <a
+                                    href="{{ route('proker.proposal', ['proker' => $proker, 'berkas' => $idx]) }}"
+                                    class="inline-flex max-w-xs shrink-0 items-center gap-2 rounded-xl border border-[#0082FF]/30 bg-[#0082FF]/10 px-3.5 py-2 text-xs font-bold text-[var(--accent-text)] no-underline transition-colors hover:bg-[#0082FF] hover:text-white"
+                                    title="Unduh {{ $itemProposal['nama'] }}"
+                                >
+                                    <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                                        <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z" />
+                                        <path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" />
+                                    </svg>
+                                    <span class="truncate">
+                                        {{ count($daftarProposal) > 1 ? 'Proposal '.($idx + 1).': '.$itemProposal['nama'] : 'Unduh Proposal' }}
+                                    </span>
+                                </a>
+                            @endforeach
+                        </div>
                     @endif
                 </div>
 
@@ -106,7 +116,7 @@
                             <button
                                 type="button"
                                 @click="bukaEditProker = !bukaEditProker"
-                                class="cursor-pointer rounded-xl border border-[var(--line)] bg-white px-3.5 py-2 text-xs font-bold text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+                                class="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--line)] bg-white px-3.5 text-xs font-bold text-[var(--ink)] hover:bg-[var(--surface-muted)]"
                             >
                                 <span x-text="bukaEditProker ? 'Tutup Form Ubah' : 'Ubah Data / Proposal'"></span>
                             </button>
@@ -117,7 +127,7 @@
                                 onsubmit="return confirm('Ajukan program kerja ini ke tahap Verifikasi BHP?')"
                             >
                                 @csrf
-                                <button type="submit" class="btn-primary cursor-pointer">
+                                <button type="submit" class="btn-primary inline-flex h-10 cursor-pointer items-center px-4 text-xs font-semibold shadow-sm">
                                     {{ $proker->status === \App\Models\Proker::STATUS_PERLU_REVISI ? 'Ajukan Ulang ke Verifikasi BHP' : 'Ajukan ke Verifikasi BHP' }}
                                 </button>
                             </form>
@@ -183,17 +193,18 @@
                         </div>
 
                         <div class="md:col-span-2">
-                            <label class="field-label" for="edit_proposal">
-                                Ganti Berkas Proposal <span class="font-normal text-[var(--ink-muted)]">(Opsional — biarkan kosong jika tetap menggunakan berkas saat ini)</span>
-                            </label>
-                            <input id="edit_proposal" name="berkas_proposal" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" class="field-input mt-1">
+                            @include('proker.partials.input-proposal', [
+                                'idInput' => 'edit_proposal',
+                                'judulLabel' => 'Ganti Berkas Proposal',
+                                'keteranganLabel' => '(Opsional — maks 3 berkas; biarkan kosong jika tidak mengganti)',
+                            ])
                         </div>
 
                         <div class="flex justify-end gap-2 md:col-span-2">
-                            <button type="button" @click="bukaEditProker = false" class="cursor-pointer rounded-xl border border-[var(--line)] bg-white px-4 py-2 text-xs font-bold text-[var(--ink-muted)]">
+                            <button type="button" @click="bukaEditProker = false" class="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--line)] bg-white px-4 text-xs font-bold text-[var(--ink-muted)] hover:bg-[var(--surface-muted)]">
                                 Batal
                             </button>
-                            <button type="submit" class="btn-primary cursor-pointer">
+                            <button type="submit" class="btn-primary inline-flex h-10 cursor-pointer items-center px-4 text-xs font-semibold shadow-sm">
                                 Simpan Perubahan
                             </button>
                         </div>
@@ -304,7 +315,7 @@
                                     type="file"
                                     required
                                     accept=".pdf,.doc,.docx,.xls,.xlsx"
-                                    class="field-input mt-1 file:mr-3 file:rounded-lg file:border-0 file:bg-[#FF6600]/10 file:px-3 file:py-1 file:text-xs file:font-bold file:text-[#FF6600]"
+                                    class="field-input mt-1 h-auto py-1.5 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#FF6600]/10 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-orange-700"
                                 >
                                 @error('berkas_lpj')
                                     <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p>
@@ -339,7 +350,7 @@
                                     <span>Langsung ajukan LPJ ke tahap Verifikasi BHP</span>
                                 </label>
 
-                                <button type="submit" class="btn-primary cursor-pointer">
+                                <button type="submit" class="btn-primary inline-flex h-10 cursor-pointer items-center px-4 text-xs font-semibold shadow-sm">
                                     Unggah &amp; Simpan LPJ
                                 </button>
                             </div>
@@ -403,7 +414,7 @@
                             <button
                                 type="button"
                                 @click="bukaEditLpj = !bukaEditLpj"
-                                class="cursor-pointer rounded-xl border border-[var(--line)] bg-white px-3.5 py-2 text-xs font-bold text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+                                class="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--line)] bg-white px-3.5 text-xs font-bold text-[var(--ink)] hover:bg-[var(--surface-muted)]"
                             >
                                 <span x-text="bukaEditLpj ? 'Tutup Form Ubah LPJ' : 'Ubah Data / Berkas LPJ'"></span>
                             </button>
@@ -414,7 +425,7 @@
                                 onsubmit="return confirm('Ajukan LPJ ini ke tahap Verifikasi BHP?')"
                             >
                                 @csrf
-                                <button type="submit" class="btn-primary cursor-pointer">
+                                <button type="submit" class="btn-primary inline-flex h-10 cursor-pointer items-center px-4 text-xs font-semibold shadow-sm">
                                     {{ $lpj->status === \App\Models\Lpj::STATUS_PERLU_REVISI ? 'Ajukan Ulang LPJ ke BHP' : 'Ajukan LPJ ke Verifikasi BHP' }}
                                 </button>
                             </form>
@@ -438,7 +449,13 @@
 
                             <div>
                                 <label class="field-label" for="edit_berkas_lpj">Ganti Berkas LPJ (Opsional)</label>
-                                <input id="edit_berkas_lpj" name="berkas_lpj" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" class="field-input mt-1">
+                                <input
+                                    id="edit_berkas_lpj"
+                                    name="berkas_lpj"
+                                    type="file"
+                                    accept=".pdf,.doc,.docx,.xls,.xlsx"
+                                    class="field-input mt-1 h-auto py-1.5 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#FF6600]/10 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-orange-700"
+                                >
                             </div>
 
                             <div class="md:col-span-2">
@@ -447,10 +464,10 @@
                             </div>
 
                             <div class="flex justify-end gap-2 md:col-span-2">
-                                <button type="button" @click="bukaEditLpj = false" class="cursor-pointer rounded-xl border border-[var(--line)] bg-white px-4 py-2 text-xs font-bold text-[var(--ink-muted)]">
+                                <button type="button" @click="bukaEditLpj = false" class="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--line)] bg-white px-4 text-xs font-bold text-[var(--ink-muted)] hover:bg-[var(--surface-muted)]">
                                     Batal
                                 </button>
-                                <button type="submit" class="btn-primary cursor-pointer">
+                                <button type="submit" class="btn-primary inline-flex h-10 cursor-pointer items-center px-4 text-xs font-semibold shadow-sm">
                                     Simpan Perubahan LPJ
                                 </button>
                             </div>

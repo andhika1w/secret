@@ -1,3 +1,7 @@
+@php
+    $idCatatanKeputusan = 'catatan_keputusan_'.strtolower((string) preg_replace('/[^a-zA-Z0-9]+/', '_', $labelDokumen));
+@endphp
+
 <section
     x-data="{ keputusan: @js(old('keputusan', 'disetujui')) }"
     class="overflow-hidden rounded-2xl border-2 border-[#0082FF]/35 bg-white shadow-sm"
@@ -69,11 +73,11 @@
             </div>
 
             <div>
-                <label class="field-label">
+                <label for="{{ $idCatatanKeputusan }}" class="field-label">
                     Catatan / Alasan Keputusan
                     <span
                         x-show="keputusan === 'revisi' || keputusan === 'ditolak'"
-                        class="ml-1 font-bold text-[#FF6600]"
+                        class="ml-1 font-bold text-orange-700"
                     >
                         (Wajib minimal 10 karakter)
                     </span>
@@ -85,6 +89,7 @@
                     </span>
                 </label>
                 <textarea
+                    id="{{ $idCatatanKeputusan }}"
                     name="catatan"
                     rows="3"
                     maxlength="2000"

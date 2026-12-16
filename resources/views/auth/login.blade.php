@@ -91,7 +91,7 @@
 
                         <div>
                             <label for="identitas" class="block text-[13px] font-semibold text-[var(--ink)]">
-                            NIM
+                                Email atau NIM
                             </label>
                             <input
                                 id="identitas"
@@ -101,7 +101,7 @@
                                 required
                                 autofocus
                                 autocomplete="username"
-                                placeholder="Contoh:f11.2024.00012"
+                                placeholder="Contoh: nama@biro.ac.id atau f11.2024.00012"
                                 @if ($errors->has('identitas'))
                                     aria-invalid="true"
                                     aria-describedby="identitas-error"

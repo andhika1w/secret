@@ -274,6 +274,41 @@ class AbsensiTest extends TestCase
         $this->assertStringNotContainsString('Peserta Publika Ekspor', $sheetAnggota);
     }
 
+    public function test_pengaturan_wifi_memvalidasi_format_cidr_dan_menampilkan_ip_saat_ini(): void
+    {
+        $sekretaris = User::factory()->create([
+            'peran' => Peran::BhpSekretaris,
+            'jabatan' => 'Sekretaris Umum',
+        ]);
+
+        // Halaman presensi menampilkan IP saat ini & tombol Masukkan IP Saat Ini
+        $this->actingAs($sekretaris)
+            ->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
+            ->get(route('absensi.index'))
+            ->assertOk()
+            ->assertSee('127.0.0.1/32')
+            ->assertSee('Masukkan IP Saat Ini');
+
+        // Format CIDR tidak valid ditolak
+        $this->actingAs($sekretaris)
+            ->patch(route('absensi.wifi.update'), [
+                'wajib_wifi' => '1',
+                'daftar_cidr' => '103.18.24.0/24, bukan-ip, 192.168.1.1/99',
+            ])
+            ->assertSessionHasErrors('daftar_cidr');
+
+        // Format IP/CIDR valid disimpan rapi
+        $this->actingAs($sekretaris)
+            ->patch(route('absensi.wifi.update'), [
+                'wajib_wifi' => '1',
+                'daftar_cidr' => "127.0.0.1/32\n103.18.24.0/24",
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('1', PengaturanSistem::nilai('absensi_wajib_wifi_kampus'));
+        $this->assertSame('127.0.0.1/32, 103.18.24.0/24', PengaturanSistem::nilai('daftar_cidr_wifi_kampus'));
+    }
+
     private function extractZipEntry(string $zipBinary, string $entryPath): string
     {
         $offset = 0;

@@ -325,7 +325,10 @@
                     </form>
                 </details>
 
-                <details class="group rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm sm:p-6 lg:col-span-5">
+                <details
+                    class="group rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm sm:p-6 lg:col-span-5"
+                    @if ($errors->hasAny(['wajib_wifi', 'daftar_cidr'])) open @endif
+                >
                     <summary class="flex cursor-pointer list-none items-center justify-between gap-3">
                         <div class="flex min-w-0 items-center gap-3">
                             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF6600] text-white shadow-sm">
@@ -361,16 +364,31 @@
                         </label>
 
                         <div>
-                            <label for="daftar_cidr" class="field-label">Daftar IP / Subnet CIDR Wi-Fi Kampus</label>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label for="daftar_cidr" class="field-label mb-0">Daftar IP / Subnet CIDR Wi-Fi Kampus</label>
+                                @if ($cidrSaatIni !== null)
+                                    <button
+                                        type="button"
+                                        id="btn-tambah-ip-saat-ini"
+                                        data-cidr="{{ $cidrSaatIni }}"
+                                        class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#FF6600]/30 bg-[#FFF7F0] px-2.5 py-1 text-[11px] font-semibold text-[#C2410C] transition-colors hover:bg-[#FF6600] hover:text-white"
+                                    >
+                                        + Masukkan IP Saat Ini ({{ $ipSaatIni }})
+                                    </button>
+                                @endif
+                            </div>
                             <textarea
                                 id="daftar_cidr"
                                 name="daftar_cidr"
                                 rows="3"
                                 placeholder="Contoh: 103.18.24.0/24, 10.10.0.0/16"
-                                class="field-textarea font-mono-num"
+                                class="field-textarea font-mono-num mt-1.5"
                             >{{ old('daftar_cidr', $daftarCidrWifi) }}</textarea>
+                            @error('daftar_cidr')
+                                <p class="mt-1.5 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
                             <p class="mt-1.5 text-[11px] text-[var(--ink-muted)]">
-                                Biarkan nonaktif selama masa pengembangan lokal.
+                                IP koneksi Anda saat ini: <span class="font-mono-num font-semibold text-[var(--ink)]">{{ $ipSaatIni ?? '-' }}</span>. Biarkan sakelar nonaktif selama masa pengembangan lokal kecuali Anda memasukkan IP lokal untuk uji coba.
                             </p>
                         </div>
 
@@ -511,6 +529,28 @@
                 });
 
                 syncMode(modeInput?.value || 'mandiri');
+
+                const btnTambahIp = document.getElementById('btn-tambah-ip-saat-ini');
+                const textareaCidr = document.getElementById('daftar_cidr');
+
+                btnTambahIp?.addEventListener('click', function () {
+                    const cidr = (btnTambahIp.getAttribute('data-cidr') || '').trim();
+                    if (!cidr || !textareaCidr) {
+                        return;
+                    }
+
+                    const entriAda = textareaCidr.value
+                        .split(/[\s,;]+/)
+                        .map(function (item) { return item.trim(); })
+                        .filter(Boolean);
+
+                    if (!entriAda.includes(cidr)) {
+                        entriAda.push(cidr);
+                    }
+
+                    textareaCidr.value = entriAda.join(', ');
+                    textareaCidr.focus();
+                });
             });
         </script>
     @endif

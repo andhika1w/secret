@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Force HTTPS Scheme
+    |--------------------------------------------------------------------------
+    |
+    | Memaksa seluruh URL yang dibangkitkan Laravel (`route()`, `asset()`,
+    | `url()`, form action, pagination) menggunakan skema `https://`.
+    | Otomatis aktif di lingkungan `production` kecuali dimatikan eksplisit.
+    |
+    */
+
+    'force_https' => (bool) env('APP_FORCE_HTTPS', env('APP_ENV', 'production') === 'production'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

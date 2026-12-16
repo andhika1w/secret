@@ -104,11 +104,11 @@ class Lpj extends Model
     public function kelasBadgeStatus(): string
     {
         return match ($this->status) {
-            self::STATUS_DISETUJUI_KAPRODI => 'bg-emerald-100 text-emerald-800',
-            self::STATUS_PERLU_REVISI => 'bg-amber-100 text-amber-800',
-            self::STATUS_DITOLAK => 'bg-rose-100 text-rose-800',
-            self::STATUS_DRAF => 'bg-slate-200 text-slate-700',
-            default => 'bg-[#0082FF]/12 text-[#0060BF]',
+            self::STATUS_DISETUJUI_KAPRODI => 'border-emerald-200 bg-emerald-100 text-emerald-800',
+            self::STATUS_PERLU_REVISI => 'border-amber-200 bg-amber-100 text-amber-800',
+            self::STATUS_DITOLAK => 'border-rose-200 bg-rose-100 text-rose-800',
+            self::STATUS_DRAF => 'border-slate-300 bg-slate-200 text-slate-700',
+            default => 'border-[#0082FF]/25 bg-[#0082FF]/12 text-[#0060BF]',
         };
     }
 

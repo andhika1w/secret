@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -33,6 +34,14 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->isProduction() && config('app.debug')) {
             config(['app.debug' => false]);
             Log::warning('APP_DEBUG=true terdeteksi di lingkungan produksi dan telah dipaksa menjadi false. Perbaiki file .env.');
+        }
+
+        if (config('app.force_https')) {
+            URL::forceScheme('https');
+        }
+
+        if ($this->app->isProduction() && config('trustedproxy.proxies') === '*') {
+            Log::warning('TRUSTED_PROXIES=* terdeteksi di produksi. Pastikan port server hanya dapat diakses oleh Load Balancer/Cloudflare agar IP presensi Wi-Fi kampus tidak dapat dipalsukan.');
         }
 
         View::composer([

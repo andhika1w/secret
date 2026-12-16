@@ -12,16 +12,18 @@ use App\Models\Divisi;
 use App\Models\LogAktivitas;
 use App\Models\PengaturanSistem;
 use App\Models\SesiAbsensi;
+use App\Services\WifiKampusValidator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 class AbsensiController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, WifiKampusValidator $wifiValidator): View
     {
         $user = $request->user()->load('divisi');
 
@@ -65,6 +67,8 @@ class AbsensiController extends Controller
             'prefillAgendaId' => $prefillAgendaId,
             'wifiGlobalAktif' => PengaturanSistem::bool('absensi_wajib_wifi_kampus', false),
             'daftarCidrWifi' => (string) PengaturanSistem::nilai('daftar_cidr_wifi_kampus', ''),
+            'ipSaatIni' => $request->ip(),
+            'cidrSaatIni' => $wifiValidator->formatSebagaiCidr($request->ip()),
         ]);
     }
 
@@ -156,7 +160,7 @@ class AbsensiController extends Controller
         return back()->with('status', "Sesi presensi '{$sesi->judul_sesi}' berhasil {$labelStatus}.");
     }
 
-    public function updateWifi(Request $request): RedirectResponse
+    public function updateWifi(Request $request, WifiKampusValidator $wifiValidator): RedirectResponse
     {
         $pelaku = $request->user();
 
@@ -169,8 +173,17 @@ class AbsensiController extends Controller
             'daftar_cidr' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $mentahCidr = (string) ($validated['daftar_cidr'] ?? '');
+        $cidrTidakValid = $wifiValidator->cariCidrTidakValid($mentahCidr);
+
+        if ($cidrTidakValid !== []) {
+            throw ValidationException::withMessages([
+                'daftar_cidr' => 'Format IP/CIDR tidak valid: '.implode(', ', $cidrTidakValid).'. Contoh valid: 103.18.24.0/24 atau 127.0.0.1/32.',
+            ]);
+        }
+
         $aktif = $request->boolean('wajib_wifi') ? '1' : '0';
-        $daftarCidr = trim((string) ($validated['daftar_cidr'] ?? ''));
+        $daftarCidr = implode(', ', $wifiValidator->parseDaftarCidr($mentahCidr));
 
         PengaturanSistem::query()->updateOrCreate(
             ['kunci' => 'absensi_wajib_wifi_kampus'],
