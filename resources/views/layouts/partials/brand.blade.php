@@ -3,9 +3,11 @@
     <div class="flex items-center gap-2">
         <a href="{{ route($authPeran->dashboardRoute()) }}" class="flex min-w-0 items-center gap-3 text-[var(--ink)] no-underline">
             <img
-                src="{{ asset('images/logo-biro-ti.jpg') }}"
+                src="{{ asset('images/logo-biro-ti.png') }}"
                 alt="Logo Biro TI"
-                class="h-11 w-11 shrink-0 rounded-full border border-[var(--line)] bg-white object-cover shadow-xs"
+                width="40"
+                height="40"
+                class="h-10 w-10 shrink-0 object-contain"
             >
             <div class="min-w-0">
                 <p class="truncate text-sm font-bold leading-tight text-[var(--navy)]">Portal Organisasi &amp; Biro</p>

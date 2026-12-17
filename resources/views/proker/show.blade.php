@@ -124,11 +124,11 @@
                             <form
                                 method="POST"
                                 action="{{ route('proker.ajukan', $proker) }}"
-                                onsubmit="return confirm('Ajukan program kerja ini ke tahap Verifikasi BHP?')"
+                                onsubmit="return confirm('Ajukan program kerja ini ke tahap {{ $tahapTujuanProker['label'] }}?')"
                             >
                                 @csrf
                                 <button type="submit" class="btn-primary inline-flex h-10 cursor-pointer items-center px-4 text-xs font-semibold shadow-sm">
-                                    {{ $proker->status === \App\Models\Proker::STATUS_PERLU_REVISI ? 'Ajukan Ulang ke Verifikasi BHP' : 'Ajukan ke Verifikasi BHP' }}
+                                    {{ $proker->status === \App\Models\Proker::STATUS_PERLU_REVISI ? 'Ajukan Ulang ke '.$tahapTujuanProker['label'] : 'Ajukan ke '.$tahapTujuanProker['label'] }}
                                 </button>
                             </form>
                         </div>
@@ -227,6 +227,7 @@
             'persetujuanCollection' => $proker->persetujuan,
             'statusSaatIni' => $proker->status,
             'judulLinimasa' => 'Linimasa Persetujuan Proker',
+            'daftarTahap' => \App\Services\PersetujuanBerjenjangService::TAHAP_PROKER,
         ])
 
         {{-- Bagian LPJ (Laporan Pertanggungjawaban) --}}
@@ -277,7 +278,7 @@
                     <div class="rounded-xl border border-sky-200 bg-sky-50 p-4 text-xs leading-relaxed text-sky-900">
                         <p class="font-bold">LPJ Sedang Dalam Proses Persetujuan</p>
                         <p class="mt-1">
-                            Laporan pertanggungjawaban program kerja ini sudah diunggah oleh Ketua Divisi dan akan dapat dilihat setelah mendapat persetujuan final Kaprodi.
+                            Laporan pertanggungjawaban program kerja ini sudah diunggah oleh Ketua Divisi dan akan dapat dilihat setelah mendapat persetujuan final Ketua.
                         </p>
                     </div>
                 @elseif ($lpj === null)
@@ -422,11 +423,11 @@
                             <form
                                 method="POST"
                                 action="{{ route('proker.lpj.ajukan', $lpj) }}"
-                                onsubmit="return confirm('Ajukan LPJ ini ke tahap Verifikasi BHP?')"
+                                onsubmit="return confirm('Ajukan LPJ ini ke tahap {{ $tahapTujuanLpj['label'] ?? 'Verifikasi BHP' }}?')"
                             >
                                 @csrf
                                 <button type="submit" class="btn-primary inline-flex h-10 cursor-pointer items-center px-4 text-xs font-semibold shadow-sm">
-                                    {{ $lpj->status === \App\Models\Lpj::STATUS_PERLU_REVISI ? 'Ajukan Ulang LPJ ke BHP' : 'Ajukan LPJ ke Verifikasi BHP' }}
+                                    {{ $lpj->status === \App\Models\Lpj::STATUS_PERLU_REVISI ? 'Ajukan Ulang LPJ ke '.($tahapTujuanLpj['label'] ?? 'Verifikasi BHP') : 'Ajukan LPJ ke Verifikasi BHP' }}
                                 </button>
                             </form>
                         </div>
@@ -492,6 +493,7 @@
                 'persetujuanCollection' => $lpj->persetujuan,
                 'statusSaatIni' => $lpj->status,
                 'judulLinimasa' => 'Linimasa Persetujuan LPJ',
+                'daftarTahap' => \App\Services\PersetujuanBerjenjangService::TAHAP_LPJ,
             ])
         @endif
     </div>

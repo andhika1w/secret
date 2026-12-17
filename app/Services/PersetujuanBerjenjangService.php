@@ -10,23 +10,27 @@ use App\Models\Lpj;
 use App\Models\Persetujuan;
 use App\Models\Proker;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Mesin alur persetujuan berjenjang 4 tahap (Verifikasi BHP -> Ketua -> Pembimbing -> Kaprodi)
- * untuk Proker dan LPJ dengan riwayat multi-putaran serta snapshot nama pemegang jabatan.
+ * Mesin alur persetujuan berjenjang:
+ * - Proker: 4 tahap (Verifikasi BHP -> Ketua -> Pembimbing Biro -> Kaprodi Final)
+ * - LPJ   : 2 tahap (Verifikasi BHP -> Ketua Final)
+ * - Pengajuan ulang pasca revisi langsung kembali ke tahap peninjau yang meminta revisi
+ *   tanpa mengulang tahap sebelumnya yang sudah menyetujui.
  */
 class PersetujuanBerjenjangService
 {
     /**
-     * Definisi urutan tahap persetujuan berjenjang.
+     * Definisi 4 tahap persetujuan untuk Program Kerja (Proker).
      *
      * @var list<array{tahap: string, urutan: int, label: string, status_menunggu: string, status_lolos: string}>
      */
-    public const TAHAP_BERJENJANG = [
+    public const TAHAP_PROKER = [
         [
             'tahap' => 'verifikasi_bhp',
             'urutan' => 1,
@@ -58,11 +62,47 @@ class PersetujuanBerjenjangService
     ];
 
     /**
-     * Menentukan status dokumen yang sedang menunggu giliran keputusan dari peran pengguna.
+     * Definisi 2 tahap persetujuan ringkas untuk LPJ.
+     *
+     * @var list<array{tahap: string, urutan: int, label: string, status_menunggu: string, status_lolos: string}>
      */
-    public function statusGiliranUntuk(User $user): ?string
+    public const TAHAP_LPJ = [
+        [
+            'tahap' => 'verifikasi_bhp',
+            'urutan' => 1,
+            'label' => 'Verifikasi BHP',
+            'status_menunggu' => 'diajukan',
+            'status_lolos' => 'diverifikasi_bhp',
+        ],
+        [
+            'tahap' => 'ketua',
+            'urutan' => 2,
+            'label' => 'Persetujuan Ketua (Final)',
+            'status_menunggu' => 'diverifikasi_bhp',
+            'status_lolos' => 'disetujui_ketua',
+        ],
+    ];
+
+    /**
+     * Alias kompatibilitas untuk konstanta tahap Proker.
+     *
+     * @var list<array{tahap: string, urutan: int, label: string, status_menunggu: string, status_lolos: string}>
+     */
+    public const TAHAP_BERJENJANG = self::TAHAP_PROKER;
+
+    /**
+     * @return list<array{tahap: string, urutan: int, label: string, status_menunggu: string, status_lolos: string}>
+     */
+    public function daftarTahapUntuk(Proker|Lpj $entitas): array
     {
-        // Lapisan pertahanan kedua: akun nonaktif tidak pernah mendapat giliran keputusan.
+        return $entitas instanceof Lpj ? self::TAHAP_LPJ : self::TAHAP_PROKER;
+    }
+
+    /**
+     * Status Proker yang sedang menunggu giliran keputusan dari peran pengguna.
+     */
+    public function statusGiliranProkerUntuk(User $user): ?string
+    {
         if (! $user->aktif) {
             return null;
         }
@@ -77,24 +117,50 @@ class PersetujuanBerjenjangService
     }
 
     /**
+     * Status LPJ yang sedang menunggu giliran keputusan dari peran pengguna (2 tahap: BHP -> Ketua).
+     */
+    public function statusGiliranLpjUntuk(User $user): ?string
+    {
+        if (! $user->aktif) {
+            return null;
+        }
+
+        return match ($user->peran) {
+            Peran::BhpSekretaris, Peran::BhpBendahara => 'diajukan',
+            Peran::Ketua => 'diverifikasi_bhp',
+            default => null,
+        };
+    }
+
+    /**
+     * Alias kompatibilitas: status giliran Proker.
+     */
+    public function statusGiliranUntuk(User $user): ?string
+    {
+        return $this->statusGiliranProkerUntuk($user);
+    }
+
+    /**
      * Menentukan apakah pengguna saat ini berwenang memproses keputusan pada status entitas.
      */
     public function bisaDiputuskanOleh(Proker|Lpj $entitas, User $user): bool
     {
-        $statusGiliran = $this->statusGiliranUntuk($user);
+        $statusGiliran = $entitas instanceof Lpj
+            ? $this->statusGiliranLpjUntuk($user)
+            : $this->statusGiliranProkerUntuk($user);
 
         return $statusGiliran !== null && $entitas->status === $statusGiliran;
     }
 
     /**
-     * Mengembalikan konfigurasi tahap aktif berdasarkan status dokumen saat ini.
+     * Mengembalikan konfigurasi tahap aktif sesuai jenis dokumen (Proker 4 tahap / LPJ 2 tahap).
      *
      * @return array{tahap: string, urutan: int, label: string, status_menunggu: string, status_lolos: string}|null
      */
-    public function tahapAktifUntukStatus(string $status): ?array
+    public function tahapAktifUntuk(Proker|Lpj $entitas): ?array
     {
-        foreach (self::TAHAP_BERJENJANG as $tahap) {
-            if ($tahap['status_menunggu'] === $status) {
+        foreach ($this->daftarTahapUntuk($entitas) as $tahap) {
+            if ($tahap['status_menunggu'] === $entitas->status) {
                 return $tahap;
             }
         }
@@ -103,12 +169,49 @@ class PersetujuanBerjenjangService
     }
 
     /**
-     * Mengajukan (atau mengajukan ulang pasca revisi) Proker/LPJ ke tahap Verifikasi BHP.
+     * Menentukan tahap tujuan saat dokumen diajukan atau diajukan ulang pasca revisi.
+     * Bila berstatus `perlu_revisi`, langsung kembali ke tahap peninjau yang meminta revisi.
+     *
+     * @return array{tahap: string, urutan: int, label: string, status_menunggu: string, status_lolos: string}
      */
-    public function ajukan(Proker|Lpj $entitas, User $pelaku, Request $request, string $labelEntitas): void
+    public function tahapTujuanSaatAjukan(Proker|Lpj $entitas): array
     {
-        DB::transaction(function () use ($entitas, $pelaku, $request, $labelEntitas): void {
-            // Kunci baris dokumen agar pengajuan ganda (klik dua kali / tab paralel) tidak membuat putaran ganda.
+        $daftarTahap = $this->daftarTahapUntuk($entitas);
+
+        if ($entitas->status === 'perlu_revisi') {
+            $putaranTerakhir = (int) $entitas->persetujuan()->reorder()->max('putaran');
+            if ($putaranTerakhir > 0) {
+                /** @var Persetujuan|null $barisRevisi */
+                $barisRevisi = $entitas->persetujuan()
+                    ->reorder()
+                    ->where('putaran', $putaranTerakhir)
+                    ->where('keputusan', 'revisi')
+                    ->orderBy('urutan')
+                    ->first();
+
+                if ($barisRevisi !== null) {
+                    foreach ($daftarTahap as $tahap) {
+                        if ($tahap['tahap'] === $barisRevisi->tahap) {
+                            return $tahap;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $daftarTahap[0];
+    }
+
+    /**
+     * Mengajukan Proker/LPJ (atau mengajukan ulang pasca revisi langsung ke tahap peminta revisi).
+     *
+     * @return array{tahap: string, urutan: int, label: string, status_menunggu: string, status_lolos: string}
+     */
+    public function ajukan(Proker|Lpj $entitas, User $pelaku, Request $request, string $labelEntitas): array
+    {
+        /** @var array{tahap: string, urutan: int, label: string, status_menunggu: string, status_lolos: string} $tahapTujuan */
+        $tahapTujuan = DB::transaction(function () use ($entitas, $pelaku, $request, $labelEntitas): array {
+            // Kunci baris dokumen agar pengajuan ganda tidak membuat putaran ganda.
             $this->kunciDanSegarkan($entitas);
 
             if (! in_array($entitas->status, ['draf', 'perlu_revisi'], true)) {
@@ -117,20 +220,67 @@ class PersetujuanBerjenjangService
                 ]);
             }
 
-            $putaranBaru = ((int) $entitas->persetujuan()->reorder()->max('putaran')) + 1;
+            $daftarTahap = $this->daftarTahapUntuk($entitas);
+            $putaranSebelumnya = (int) $entitas->persetujuan()->reorder()->max('putaran');
+            $putaranBaru = $putaranSebelumnya + 1;
+
+            $barisPutaranLalu = $putaranSebelumnya > 0
+                ? $entitas->persetujuan()
+                    ->reorder()
+                    ->where('putaran', $putaranSebelumnya)
+                    ->orderBy('urutan')
+                    ->get()
+                    ->keyBy('tahap')
+                : collect();
+
+            $tahapTujuan = $daftarTahap[0];
+
+            if ($entitas->status === 'perlu_revisi' && $barisPutaranLalu->isNotEmpty()) {
+                /** @var Persetujuan|null $barisRevisi */
+                $barisRevisi = $barisPutaranLalu->first(
+                    static fn (Persetujuan $p): bool => $p->keputusan === 'revisi'
+                );
+
+                if ($barisRevisi !== null) {
+                    foreach ($daftarTahap as $tahap) {
+                        if ($tahap['tahap'] === $barisRevisi->tahap) {
+                            $tahapTujuan = $tahap;
+                            break;
+                        }
+                    }
+                }
+            }
 
             $entitas->update([
-                'status' => 'diajukan',
+                'status' => $tahapTujuan['status_menunggu'],
                 'catatan_revisi' => null,
             ]);
 
-            foreach (self::TAHAP_BERJENJANG as $tahap) {
-                $entitas->persetujuan()->create([
-                    'putaran' => $putaranBaru,
-                    'tahap' => $tahap['tahap'],
-                    'urutan' => $tahap['urutan'],
-                    'keputusan' => 'menunggu',
-                ]);
+            foreach ($daftarTahap as $tahap) {
+                /** @var Persetujuan|null $sebelumnya */
+                $sebelumnya = $barisPutaranLalu->get($tahap['tahap']);
+
+                // Tahap sebelum peminta revisi yang sudah menyetujui tetap berlaku tanpa harus menyetujui ulang.
+                if ($tahap['urutan'] < $tahapTujuan['urutan'] && $sebelumnya !== null && $sebelumnya->keputusan === 'disetujui') {
+                    $entitas->persetujuan()->create([
+                        'putaran' => $putaranBaru,
+                        'tahap' => $tahap['tahap'],
+                        'urutan' => $tahap['urutan'],
+                        'penyetuju_id' => $sebelumnya->penyetuju_id,
+                        'nama_penyetuju_snapshot' => $sebelumnya->nama_penyetuju_snapshot,
+                        'jabatan_penyetuju_snapshot' => $sebelumnya->jabatan_penyetuju_snapshot,
+                        'keputusan' => 'disetujui',
+                        'catatan' => "Tetap berlaku dari Putaran #{$putaranSebelumnya}.",
+                        'diputuskan_pada' => $sebelumnya->diputuskan_pada,
+                    ]);
+                } else {
+                    $entitas->persetujuan()->create([
+                        'putaran' => $putaranBaru,
+                        'tahap' => $tahap['tahap'],
+                        'urutan' => $tahap['urutan'],
+                        'keputusan' => 'menunggu',
+                    ]);
+                }
             }
 
             $judulLog = $entitas instanceof Proker
@@ -141,12 +291,20 @@ class PersetujuanBerjenjangService
                 pelaku: $pelaku,
                 aksi: $entitas instanceof Proker ? 'proker_submitted' : 'lpj_submitted',
                 modul: 'proker_lpj',
-                ringkasan: "Mengajukan {$labelEntitas} \"{$judulLog}\" (Putaran {$putaranBaru}) ke tahap Verifikasi BHP.",
+                ringkasan: "Mengajukan {$labelEntitas} \"{$judulLog}\" (Putaran {$putaranBaru}) ke tahap {$tahapTujuan['label']}.",
                 entitas: $entitas,
-                dataBaru: ['status' => 'diajukan', 'putaran' => $putaranBaru],
+                dataBaru: [
+                    'status' => $tahapTujuan['status_menunggu'],
+                    'putaran' => $putaranBaru,
+                    'tahap_tujuan' => $tahapTujuan['tahap'],
+                ],
                 request: $request,
             );
+
+            return $tahapTujuan;
         });
+
+        return $tahapTujuan;
     }
 
     /**
@@ -166,7 +324,7 @@ class PersetujuanBerjenjangService
             ]);
         }
 
-        if ($this->tahapAktifUntukStatus($entitas->status) === null || ! $this->bisaDiputuskanOleh($entitas, $aktor)) {
+        if ($this->tahapAktifUntuk($entitas) === null || ! $this->bisaDiputuskanOleh($entitas, $aktor)) {
             abort(Response::HTTP_FORBIDDEN, 'Dokumen ini tidak sedang berada pada tahap giliran persetujuan Anda.');
         }
 
@@ -183,7 +341,7 @@ class PersetujuanBerjenjangService
             // Kunci baris dokumen lalu periksa ulang: mencegah dua penyetuju memutus tahap yang sama bersamaan.
             $this->kunciDanSegarkan($entitas);
 
-            $tahapAktif = $this->tahapAktifUntukStatus($entitas->status);
+            $tahapAktif = $this->tahapAktifUntuk($entitas);
 
             if ($entitas->status !== $statusSaatDibuka || $tahapAktif === null || ! $this->bisaDiputuskanOleh($entitas, $aktor)) {
                 throw ValidationException::withMessages([
@@ -264,6 +422,157 @@ class PersetujuanBerjenjangService
                 request: $request,
             );
         });
+    }
+
+    /**
+     * Menghitung jumlah dokumen Proker/LPJ yang memerlukan tindakan langsung dari pengguna:
+     * - Penyetuju (BHP/Ketua/Pembimbing/Kaprodi): menunggu giliran keputusan
+     * - Ketua Divisi: perlu revisi pada divisinya
+     */
+    public function jumlahAntreanUntuk(User $user): int
+    {
+        if (! $user->aktif) {
+            return 0;
+        }
+
+        if ($user->peran === Peran::KetuaDivisi && $user->divisi_id !== null) {
+            $prokerRevisi = Proker::query()
+                ->where('divisi_id', $user->divisi_id)
+                ->where('status', Proker::STATUS_PERLU_REVISI)
+                ->count();
+
+            $lpjRevisi = Lpj::query()
+                ->where('status', Lpj::STATUS_PERLU_REVISI)
+                ->whereHas('proker', static fn (Builder $q) => $q->where('divisi_id', $user->divisi_id))
+                ->count();
+
+            return $prokerRevisi + $lpjRevisi;
+        }
+
+        $statusProker = $this->statusGiliranProkerUntuk($user);
+        $statusLpj = $this->statusGiliranLpjUntuk($user);
+
+        $jumlah = 0;
+
+        if ($statusProker !== null) {
+            $jumlah += Proker::query()->where('status', $statusProker)->count();
+        }
+
+        if ($statusLpj !== null) {
+            $jumlah += Lpj::query()->where('status', $statusLpj)->count();
+        }
+
+        return $jumlah;
+    }
+
+    /**
+     * Mengambil ringkasan & daftar antrean Proker/LPJ untuk banner tindakan cepat di Dashboard.
+     *
+     * @return array{
+     *     jumlah: int,
+     *     mode: 'keputusan'|'revisi'|null,
+     *     daftar: list<array{proker: Proker, jenis: 'Proker'|'LPJ', keterangan: string}>
+     * }
+     */
+    public function dataBannerAntreanUntuk(User $user, int $limit = 4): array
+    {
+        if (! $user->aktif) {
+            return ['jumlah' => 0, 'mode' => null, 'daftar' => []];
+        }
+
+        if ($user->peran === Peran::KetuaDivisi && $user->divisi_id !== null) {
+            $jumlah = $this->jumlahAntreanUntuk($user);
+            if ($jumlah === 0) {
+                return ['jumlah' => 0, 'mode' => 'revisi', 'daftar' => []];
+            }
+
+            $kandidat = Proker::query()
+                ->with(['divisi:id,nama', 'lpj:id,proker_id,status,catatan_revisi'])
+                ->where('divisi_id', $user->divisi_id)
+                ->where(static function (Builder $q): void {
+                    $q->where('status', Proker::STATUS_PERLU_REVISI)
+                        ->orWhereHas('lpj', static fn (Builder $lq) => $lq->where('status', Lpj::STATUS_PERLU_REVISI));
+                })
+                ->orderByDesc('updated_at')
+                ->limit($limit)
+                ->get();
+
+            $daftar = [];
+            foreach ($kandidat as $proker) {
+                if ($proker->status === Proker::STATUS_PERLU_REVISI) {
+                    $daftar[] = [
+                        'proker' => $proker,
+                        'jenis' => 'Proker',
+                        'keterangan' => $proker->catatan_revisi ?: 'Perlu perbaikan sesuai catatan peninjau.',
+                    ];
+                }
+                if ($proker->lpj !== null && $proker->lpj->status === Lpj::STATUS_PERLU_REVISI && count($daftar) < $limit) {
+                    $daftar[] = [
+                        'proker' => $proker,
+                        'jenis' => 'LPJ',
+                        'keterangan' => $proker->lpj->catatan_revisi ?: 'LPJ perlu perbaikan sesuai catatan peninjau.',
+                    ];
+                }
+            }
+
+            return [
+                'jumlah' => $jumlah,
+                'mode' => 'revisi',
+                'daftar' => array_slice($daftar, 0, $limit),
+            ];
+        }
+
+        $statusProker = $this->statusGiliranProkerUntuk($user);
+        $statusLpj = $this->statusGiliranLpjUntuk($user);
+
+        if ($statusProker === null && $statusLpj === null) {
+            return ['jumlah' => 0, 'mode' => null, 'daftar' => []];
+        }
+
+        $jumlah = $this->jumlahAntreanUntuk($user);
+        if ($jumlah === 0) {
+            return ['jumlah' => 0, 'mode' => 'keputusan', 'daftar' => []];
+        }
+
+        $kandidat = Proker::query()
+            ->with(['divisi:id,nama', 'lpj:id,proker_id,status'])
+            ->where(static function (Builder $q) use ($statusProker, $statusLpj): void {
+                if ($statusProker !== null) {
+                    $q->where('status', $statusProker);
+                }
+                if ($statusLpj !== null) {
+                    $q->orWhereHas('lpj', static fn (Builder $lq) => $lq->where('status', $statusLpj));
+                }
+            })
+            ->orderByDesc('updated_at')
+            ->limit($limit)
+            ->get();
+
+        $daftar = [];
+        foreach ($kandidat as $proker) {
+            if ($statusProker !== null && $proker->status === $statusProker) {
+                $tahap = $this->tahapAktifUntuk($proker);
+                $daftar[] = [
+                    'proker' => $proker,
+                    'jenis' => 'Proker',
+                    'keterangan' => ($proker->divisi?->nama ?? 'Divisi').' • '.($tahap['label'] ?? 'Menunggu Keputusan'),
+                ];
+            }
+            if ($statusLpj !== null && $proker->lpj !== null && $proker->lpj->status === $statusLpj && count($daftar) < $limit) {
+                $tahapLpj = $this->tahapAktifUntuk($proker->lpj);
+                $daftar[] = [
+                    'proker' => $proker,
+                    'jenis' => 'LPJ',
+                    'keterangan' => ($proker->divisi?->nama ?? 'Divisi').' • '.($tahapLpj['label'] ?? 'Menunggu Keputusan'),
+                ];
+            }
+        }
+
+        return [
+            'jumlah' => $jumlah,
+            'mode' => 'keputusan',
+            'daftar' => array_slice($daftar, 0, $limit),
+        ];
     }
 
     /**

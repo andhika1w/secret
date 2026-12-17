@@ -1,6 +1,7 @@
 @php
-    $daftarTahap = \App\Services\PersetujuanBerjenjangService::TAHAP_BERJENJANG;
+    $daftarTahap = $daftarTahap ?? \App\Services\PersetujuanBerjenjangService::TAHAP_PROKER;
     $labelTahapMap = collect($daftarTahap)->pluck('label', 'tahap')->all();
+    $ringkasanAlur = implode(' → ', array_column($daftarTahap, 'label'));
 
     $perPutaran = $persetujuanCollection
         ->toBase()
@@ -18,7 +19,7 @@
         <div>
             <h2 class="text-sm font-bold text-[var(--ink)]">{{ $judulLinimasa }}</h2>
             <p class="text-xs text-[var(--ink-muted)]">
-                Alur berjenjang: Verifikasi BHP → Ketua → Pembimbing Biro → Kaprodi (Final)
+                Alur berjenjang: {{ $ringkasanAlur }}
             </p>
         </div>
         @if ($putaranTerbaru !== null)
@@ -33,7 +34,10 @@
     </div>
 
     <div class="p-5">
-        <ol class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <ol @class([
+            'grid grid-cols-1 gap-3 md:grid-cols-2',
+            'xl:grid-cols-4' => count($daftarTahap) > 2,
+        ])>
             @foreach ($daftarTahap as $tahap)
                 @php
                     $baris = $itemTerbaru->get($tahap['tahap']);

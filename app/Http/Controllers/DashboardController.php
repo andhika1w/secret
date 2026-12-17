@@ -12,6 +12,7 @@ use App\Models\Persetujuan;
 use App\Models\SesiAbsensi;
 use App\Models\User;
 use App\Services\DashboardDataService;
+use App\Services\PersetujuanBerjenjangService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,10 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __construct(public DashboardDataService $dashboardData) {}
+    public function __construct(
+        public DashboardDataService $dashboardData,
+        public PersetujuanBerjenjangService $persetujuanService,
+    ) {}
 
     public function index(Request $request): RedirectResponse
     {
@@ -52,6 +56,7 @@ class DashboardController extends Controller
             'sesiAktifTerbuka' => $sesiAktifQuery->orderBy('waktu_tutup')->limit(3)->get(),
             'permintaanHapusPendingCount' => (clone $permintaanHapusQuery)->count(),
             'permintaanHapusPending' => $permintaanHapusQuery->latest()->limit(5)->get(),
+            'antreanProker' => $this->persetujuanService->dataBannerAntreanUntuk($user),
             'logAktivitasTerbaru' => LogAktivitas::query()
                 ->orderByDesc('dibuat_pada')
                 ->orderByDesc('id')
@@ -87,6 +92,7 @@ class DashboardController extends Controller
             'daftarDivisiRingkas' => $this->dashboardData->daftarDivisiRingkas(),
             'pengumumanTerbaru' => $this->dashboardData->pengumumanTerbaruUntuk($user),
             'sesiBelumAbsen' => $this->dashboardData->sesiAktifBelumAbsen($user),
+            'antreanProker' => $this->persetujuanService->dataBannerAntreanUntuk($user),
             ...$this->dashboardData->dataKalenderDashboard($request, $user),
         ]);
     }
@@ -106,6 +112,7 @@ class DashboardController extends Controller
             'daftarDivisiRingkas' => $this->dashboardData->daftarDivisiRingkas(),
             'pengumumanTerbaru' => $this->dashboardData->pengumumanTerbaruUntuk($user),
             'sesiBelumAbsen' => $this->dashboardData->sesiAktifBelumAbsen($user),
+            'antreanProker' => $this->persetujuanService->dataBannerAntreanUntuk($user),
             ...$this->dashboardData->dataKalenderDashboard($request, $user),
         ]);
     }
@@ -135,6 +142,7 @@ class DashboardController extends Controller
             'pengumumanAktifCount' => $this->dashboardData->jumlahPengumumanAktifUntuk($user),
             'pengumumanTerbaru' => $this->dashboardData->pengumumanTerbaruUntuk($user),
             'sesiBelumAbsen' => $this->dashboardData->sesiAktifBelumAbsen($user),
+            'antreanProker' => $this->persetujuanService->dataBannerAntreanUntuk($user),
             ...$this->dashboardData->dataKalenderDashboard($request, $user),
         ]);
     }

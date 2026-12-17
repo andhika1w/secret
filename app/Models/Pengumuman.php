@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Peran;
+use App\Http\Controllers\BerandaController;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 #[Fillable([
@@ -50,6 +53,8 @@ class Pengumuman extends Model
 
     public const STATUS_ARSIP = 'arsip';
 
+    public const CACHE_KEY_JADWAL = 'pengumuman:jadwal_berikutnya_ts';
+
     protected $table = 'pengumuman';
 
     /**
@@ -86,10 +91,18 @@ class Pengumuman extends Model
 
     /**
      * Menerbitkan pengumuman terjadwal yang waktunya sudah tiba.
+     * Menyimpan timestamp jadwal terdekat di cache agar tidak menjalankan query UPDATE
+     * pada setiap pembukaan halaman saat belum ada pengumuman terjadwal yang jatuh tempo.
      */
     public static function sinkronkanTerjadwal(): void
     {
-        self::query()
+        $jadwalBerikutnya = Cache::get(self::CACHE_KEY_JADWAL);
+
+        if (is_int($jadwalBerikutnya) && now()->getTimestamp() < $jadwalBerikutnya) {
+            return;
+        }
+
+        $jumlahTerbit = self::query()
             ->where('status', self::STATUS_TERJADWAL)
             ->whereNotNull('dijadwalkan_pada')
             ->where('dijadwalkan_pada', '<=', now())
@@ -97,6 +110,21 @@ class Pengumuman extends Model
                 'status' => self::STATUS_TERBIT,
                 'dipublikasikan_pada' => DB::raw('dijadwalkan_pada'),
             ]);
+
+        if ($jumlahTerbit > 0) {
+            BerandaController::hapusCachePublik();
+        }
+
+        $jadwalMin = self::query()
+            ->where('status', self::STATUS_TERJADWAL)
+            ->whereNotNull('dijadwalkan_pada')
+            ->min('dijadwalkan_pada');
+
+        $tsBerikutnya = $jadwalMin !== null
+            ? Carbon::parse((string) $jadwalMin)->getTimestamp()
+            : PHP_INT_MAX;
+
+        Cache::put(self::CACHE_KEY_JADWAL, $tsBerikutnya, now()->addHours(6));
     }
 
     public function sudahTayang(): bool

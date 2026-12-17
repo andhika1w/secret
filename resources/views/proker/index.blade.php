@@ -14,13 +14,13 @@
             <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-text)]">
-                        Alur Persetujuan 4 Tahap
+                        Proker 4 Tahap &amp; LPJ Ringkas 2 Tahap
                     </p>
                     <h1 class="mt-1 text-xl font-extrabold tracking-tight text-[var(--ink)]">
                         Proker &amp; LPJ Berjenjang
                     </h1>
                     <p class="mt-1 text-xs text-[var(--ink-muted)]">
-                        Pengajuan Program Kerja divisi, persetujuan berjenjang (Verifikasi BHP → Ketua → Pembimbing → Kaprodi), serta pengelolaan LPJ pasca final.
+                        Pengajuan Proker (BHP → Ketua → Pembimbing → Kaprodi) dan LPJ ringkas (BHP → Ketua Final). Pengajuan ulang pasca revisi langsung menuju peninjau peminta revisi.
                     </p>
                 </div>
 
@@ -63,7 +63,7 @@
                 </p>
             </div>
 
-            @if ($statusGiliran !== null)
+            @if ($statusGiliranProker !== null || $statusGiliranLpj !== null)
                 <a
                     href="{{ route('proker.index', $hanyaGiliranSaya ? [] : ['giliran_saya' => 1]) }}"
                     @class([
@@ -364,8 +364,8 @@
         <section class="space-y-3">
             @forelse ($daftarProker as $proker)
                 @php
-                    $giliranProker = $statusGiliran !== null && $proker->status === $statusGiliran;
-                    $giliranLpj = $statusGiliran !== null && $proker->lpj?->status === $statusGiliran;
+                    $giliranProker = $statusGiliranProker !== null && $proker->status === $statusGiliranProker;
+                    $giliranLpj = $statusGiliranLpj !== null && $proker->lpj?->status === $statusGiliranLpj;
                 @endphp
 
                 <article class="rounded-2xl border border-[var(--line)] bg-white p-5 shadow-sm transition-colors hover:border-[#0082FF]/45">

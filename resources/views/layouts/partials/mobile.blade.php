@@ -17,9 +17,11 @@
 
             <a href="{{ route($authPeran->dashboardRoute()) }}" class="flex min-w-0 items-center gap-2 text-[var(--ink)] no-underline">
                 <img
-                    src="{{ asset('images/logo-biro-ti.jpg') }}"
+                    src="{{ asset('images/logo-biro-ti.png') }}"
                     alt="Logo Biro TI"
-                    class="h-8 w-8 shrink-0 rounded-full border border-[var(--line)] bg-white object-cover"
+                    width="32"
+                    height="32"
+                    class="h-8 w-8 shrink-0 object-contain"
                 >
                 <span class="truncate text-sm font-bold text-[var(--navy)]">Portal Biro TI</span>
             </a>

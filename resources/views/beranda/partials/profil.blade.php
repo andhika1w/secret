@@ -155,13 +155,13 @@
                             >
                                 @if ($grup['kunci'] === 'inti')
                                     <img
-                                        src="{{ asset('images/logo-biro-ti.jpg') }}"
+                                        src="{{ asset('images/logo-biro-ti.png') }}"
                                         alt=""
                                         aria-hidden="true"
-                                        width="32"
-                                        height="32"
+                                        width="20"
+                                        height="20"
                                         loading="lazy"
-                                        class="h-full w-full object-cover"
+                                        class="h-5 w-5 object-contain"
                                         :class="deptAktif === 'inti' ? 'opacity-100' : 'opacity-60 grayscale'"
                                     >
                                 @elseif ($grup['kode'] === 'PUBLIKA')

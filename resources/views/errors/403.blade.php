@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>403 Akses Ditolak &mdash; Biro TI</title>
-    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-biro-ti.jpg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-biro-ti.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="m-0 flex h-dvh w-full items-center justify-center overflow-hidden bg-white p-4">

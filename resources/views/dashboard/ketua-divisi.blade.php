@@ -5,6 +5,7 @@
 @section('content')
     <div class="space-y-6">
         @include('absensi._banner-wajib')
+        @include('proker.partials.banner-antrean')
 
         {{-- Executive Navy Hero Divisi --}}
         <section class="relative overflow-hidden rounded-2xl bg-[#0B1F3A] p-6 text-white shadow-[0_18px_40px_-20px_rgba(11,31,58,0.6)] sm:p-7">

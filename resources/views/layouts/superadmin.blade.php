@@ -75,6 +75,12 @@
                     </svg>
                     <span class="truncate">Proker &amp; LPJ</span>
                 </span>
+
+                @if (($navProkerAntreanCount ?? 0) > 0)
+                    <span class="font-mono-num inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#FF6600] px-1.5 text-[11px] font-bold text-white">
+                        {{ $navProkerAntreanCount }}
+                    </span>
+                @endif
             </a>
 
             <a

@@ -60,6 +60,9 @@
             </div>
         </section>
 
+        {{-- Alert Strip: Antrean Persetujuan Proker & LPJ --}}
+        @include('proker.partials.banner-antrean')
+
         {{-- Alert Strip: Antrean Persetujuan Tertunda --}}
         @if (($permintaanHapusPendingCount ?? 0) > 0)
             <section class="rounded-2xl border border-[#FF6600]/35 bg-[#FFF7F0] p-5 shadow-sm sm:p-6">

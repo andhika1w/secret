@@ -38,7 +38,8 @@ class ProkerController extends Controller
         $cari = trim((string) $request->query('cari', ''));
         $hanyaGiliranSaya = $request->boolean('giliran_saya');
 
-        $statusGiliran = $this->persetujuanService->statusGiliranUntuk($user);
+        $statusGiliranProker = $this->persetujuanService->statusGiliranProkerUntuk($user);
+        $statusGiliranLpj = $this->persetujuanService->statusGiliranLpjUntuk($user);
 
         $semuaTerlihat = Proker::query()
             ->with('lpj:id,proker_id,status')
@@ -46,17 +47,23 @@ class ProkerController extends Controller
             ->get(['id', 'status', 'periode', 'anggaran_rencana']);
 
         $menungguGiliranCount = 0;
-        if ($statusGiliran !== null) {
+        if ($statusGiliranProker !== null || $statusGiliranLpj !== null) {
             $menungguGiliranCount = $semuaTerlihat->filter(
-                static fn (Proker $p): bool => $p->status === $statusGiliran || $p->lpj?->status === $statusGiliran
+                static fn (Proker $p): bool => ($statusGiliranProker !== null && $p->status === $statusGiliranProker)
+                    || ($statusGiliranLpj !== null && $p->lpj?->status === $statusGiliranLpj)
             )->count();
         }
+
+        $revisiCount = $semuaTerlihat->filter(
+            static fn (Proker $p): bool => $p->status === Proker::STATUS_PERLU_REVISI
+                || $p->lpj?->status === \App\Models\Lpj::STATUS_PERLU_REVISI
+        )->count();
 
         $ringkasan = [
             'total' => $semuaTerlihat->count(),
             'giliran_saya' => $menungguGiliranCount,
             'disetujui' => $semuaTerlihat->where('status', Proker::STATUS_DISETUJUI_KAPRODI)->count(),
-            'revisi' => $semuaTerlihat->where('status', Proker::STATUS_PERLU_REVISI)->count(),
+            'revisi' => $revisiCount,
         ];
 
         $daftarPeriode = $semuaTerlihat
@@ -67,7 +74,7 @@ class ProkerController extends Controller
             ->sortDesc()
             ->values();
 
-        $query = $this->queryTerfilter($user, $filterDivisi, $filterStatus, $filterPeriode, $cari, $hanyaGiliranSaya, $statusGiliran);
+        $query = $this->queryTerfilter($user, $filterDivisi, $filterStatus, $filterPeriode, $cari, $hanyaGiliranSaya, $statusGiliranProker, $statusGiliranLpj);
 
         $daftarProker = $query
             ->with(['divisi:id,kode,nama', 'lpj:id,proker_id,status,realisasi_anggaran'])
@@ -87,7 +94,8 @@ class ProkerController extends Controller
             'daftarDivisi' => $daftarDivisi,
             'daftarPeriode' => $daftarPeriode,
             'ringkasan' => $ringkasan,
-            'statusGiliran' => $statusGiliran,
+            'statusGiliranProker' => $statusGiliranProker,
+            'statusGiliranLpj' => $statusGiliranLpj,
             'bisaBuatProker' => $bisaBuatProker,
             'filterDivisi' => $filterDivisi,
             'filterStatus' => $filterStatus,
@@ -113,7 +121,8 @@ class ProkerController extends Controller
         ]);
 
         $bisaPutuskanProker = $this->persetujuanService->bisaDiputuskanOleh($proker, $user);
-        $tahapAktifProker = $this->persetujuanService->tahapAktifUntukStatus($proker->status);
+        $tahapAktifProker = $this->persetujuanService->tahapAktifUntuk($proker);
+        $tahapTujuanProker = $this->persetujuanService->tahapTujuanSaatAjukan($proker);
 
         $lpj = $proker->lpj;
 
@@ -125,7 +134,8 @@ class ProkerController extends Controller
         }
 
         $bisaPutuskanLpj = $lpj !== null && $this->persetujuanService->bisaDiputuskanOleh($lpj, $user);
-        $tahapAktifLpj = $lpj !== null ? $this->persetujuanService->tahapAktifUntukStatus($lpj->status) : null;
+        $tahapAktifLpj = $lpj !== null ? $this->persetujuanService->tahapAktifUntuk($lpj) : null;
+        $tahapTujuanLpj = $lpj !== null ? $this->persetujuanService->tahapTujuanSaatAjukan($lpj) : null;
 
         $bisaUnggahLpj = $proker->sudahFinal()
             && $lpj === null
@@ -143,10 +153,12 @@ class ProkerController extends Controller
             'bisaHapusProker' => $proker->bisaDihapusOleh($user),
             'bisaPutuskanProker' => $bisaPutuskanProker,
             'tahapAktifProker' => $tahapAktifProker,
+            'tahapTujuanProker' => $tahapTujuanProker,
             'bisaUnggahLpj' => $bisaUnggahLpj,
             'bisaUbahLpj' => $lpj !== null && $lpj->bisaDiubahOleh($user),
             'bisaPutuskanLpj' => $bisaPutuskanLpj,
             'tahapAktifLpj' => $tahapAktifLpj,
+            'tahapTujuanLpj' => $tahapTujuanLpj,
         ]);
     }
 
@@ -214,11 +226,11 @@ class ProkerController extends Controller
         );
 
         if ($request->boolean('langsung_ajukan')) {
-            $this->persetujuanService->ajukan($proker, $user, $request, 'Proker');
+            $tahapTujuan = $this->persetujuanService->ajukan($proker, $user, $request, 'Proker');
 
             return redirect()
                 ->route('proker.show', $proker)
-                ->with('status', "Program kerja \"{$proker->judul}\" berhasil diajukan ke tahap Verifikasi BHP.");
+                ->with('status', "Program kerja \"{$proker->judul}\" berhasil diajukan ke tahap {$tahapTujuan['label']}.");
         }
 
         return redirect()
@@ -323,11 +335,11 @@ class ProkerController extends Controller
             abort(Response::HTTP_FORBIDDEN, 'Anda tidak berwenang mengajukan program kerja ini.');
         }
 
-        $this->persetujuanService->ajukan($proker, $user, $request, 'Proker');
+        $tahapTujuan = $this->persetujuanService->ajukan($proker, $user, $request, 'Proker');
 
         return redirect()
             ->route('proker.show', $proker)
-            ->with('status', "Program kerja \"{$proker->judul}\" berhasil diajukan ke tahap Verifikasi BHP.");
+            ->with('status', "Program kerja \"{$proker->judul}\" berhasil diajukan ke tahap {$tahapTujuan['label']}.");
     }
 
     public function destroy(Request $request, Proker $proker): RedirectResponse
@@ -476,9 +488,10 @@ class ProkerController extends Controller
         $filterPeriode = trim((string) $request->query('periode', ''));
         $cari = trim((string) $request->query('cari', ''));
         $hanyaGiliranSaya = $request->boolean('giliran_saya');
-        $statusGiliran = $this->persetujuanService->statusGiliranUntuk($user);
+        $statusGiliranProker = $this->persetujuanService->statusGiliranProkerUntuk($user);
+        $statusGiliranLpj = $this->persetujuanService->statusGiliranLpjUntuk($user);
 
-        $daftarProker = $this->queryTerfilter($user, $filterDivisi, $filterStatus, $filterPeriode, $cari, $hanyaGiliranSaya, $statusGiliran)
+        $daftarProker = $this->queryTerfilter($user, $filterDivisi, $filterStatus, $filterPeriode, $cari, $hanyaGiliranSaya, $statusGiliranProker, $statusGiliranLpj)
             ->with(['divisi:id,nama', 'lpj:id,proker_id,status,realisasi_anggaran'])
             ->orderByDesc('updated_at')
             ->get();
@@ -545,7 +558,8 @@ class ProkerController extends Controller
         string $filterPeriode,
         string $cari,
         bool $hanyaGiliranSaya,
-        ?string $statusGiliran,
+        ?string $statusGiliranProker,
+        ?string $statusGiliranLpj,
     ): Builder {
         $query = Proker::query()->terlihatOleh($user);
 
@@ -569,10 +583,14 @@ class ProkerController extends Controller
             });
         }
 
-        if ($hanyaGiliranSaya && $statusGiliran !== null) {
-            $query->where(static function (Builder $q) use ($statusGiliran): void {
-                $q->where('status', $statusGiliran)
-                    ->orWhereHas('lpj', static fn (Builder $lq) => $lq->where('status', $statusGiliran));
+        if ($hanyaGiliranSaya && ($statusGiliranProker !== null || $statusGiliranLpj !== null)) {
+            $query->where(static function (Builder $q) use ($statusGiliranProker, $statusGiliranLpj): void {
+                if ($statusGiliranProker !== null) {
+                    $q->where('status', $statusGiliranProker);
+                }
+                if ($statusGiliranLpj !== null) {
+                    $q->orWhereHas('lpj', static fn (Builder $lq) => $lq->where('status', $statusGiliranLpj));
+                }
             });
         }
 

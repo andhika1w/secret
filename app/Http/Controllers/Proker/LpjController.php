@@ -98,11 +98,11 @@ class LpjController extends Controller
 
         if ($request->boolean('langsung_ajukan')) {
             $lpj->setRelation('proker', $proker);
-            $this->persetujuanService->ajukan($lpj, $user, $request, 'LPJ');
+            $tahapTujuan = $this->persetujuanService->ajukan($lpj, $user, $request, 'LPJ');
 
             return redirect()
                 ->route('proker.show', $proker)
-                ->with('status', 'LPJ berhasil diunggah dan diajukan ke tahap Verifikasi BHP.');
+                ->with('status', "LPJ berhasil diunggah dan diajukan ke tahap {$tahapTujuan['label']}.");
         }
 
         return redirect()
@@ -195,11 +195,11 @@ class LpjController extends Controller
             abort(Response::HTTP_FORBIDDEN, 'Anda tidak berwenang mengajukan LPJ ini.');
         }
 
-        $this->persetujuanService->ajukan($lpj, $user, $request, 'LPJ');
+        $tahapTujuan = $this->persetujuanService->ajukan($lpj, $user, $request, 'LPJ');
 
         return redirect()
             ->route('proker.show', $lpj->proker)
-            ->with('status', 'LPJ berhasil diajukan ke tahap Verifikasi BHP.');
+            ->with('status', "LPJ berhasil diajukan ke tahap {$tahapTujuan['label']}.");
     }
 
     public function unduhBerkas(Request $request, Lpj $lpj): StreamedResponse

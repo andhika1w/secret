@@ -12,10 +12,14 @@
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="@yield('og_image', asset('images/hero-beranda-1600.webp'))">
     <meta name="theme-color" content="#0B1F3A">
-    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-biro-ti.jpg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-biro-ti.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    </noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script>
         (function () {
@@ -62,16 +66,14 @@
     >
         <div class="container mx-auto flex h-20 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
             <a href="{{ route('beranda') }}" class="flex min-w-0 items-center gap-3 no-underline">
-                <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF6600]/80 bg-white shadow-xs">
-                    <img
-                        src="{{ asset('images/logo-biro-ti.jpg') }}"
-                        alt="Logo Biro TI"
-                        width="44"
-                        height="44"
-                        decoding="async"
-                        class="h-full w-full object-cover"
-                    >
-                </span>
+                <img
+                    src="{{ asset('images/logo-biro-ti.png') }}"
+                    alt="Logo Biro TI"
+                    width="40"
+                    height="40"
+                    decoding="async"
+                    class="h-10 w-10 shrink-0 object-contain"
+                >
                 <div class="min-w-0">
                     <p
                         :class="(scrolled || {{ $heroMenyatuNav ? 'false' : 'true' }} || menuTerbuka) ? 'text-[#0082FF]' : 'text-[#FF6600]'"
@@ -292,17 +294,15 @@
                 {{-- Kolom 1: Identitas & Kontak --}}
                 <div class="lg:col-span-6">
                     <div class="flex items-center gap-3">
-                        <span class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-[#FF6600]/70 bg-white">
-                            <img
-                                src="{{ asset('images/logo-biro-ti.jpg') }}"
-                                alt="Logo Biro TI"
-                                width="48"
-                                height="48"
-                                loading="lazy"
-                                decoding="async"
-                                class="h-full w-full object-cover"
-                            >
-                        </span>
+                        <img
+                            src="{{ asset('images/logo-biro-ti.png') }}"
+                            alt="Logo Biro TI"
+                            width="44"
+                            height="44"
+                            loading="lazy"
+                            decoding="async"
+                            class="h-11 w-11 shrink-0 object-contain"
+                        >
                         <div>
                             <p class="text-base font-extrabold tracking-tight text-[#FF7A1F]">BIRO TI</p>
                             <p class="text-xs text-sky-200/90">Kuatkan Sinergi, Gerakkan Aksi</p>
@@ -468,14 +468,14 @@
                 <p>&copy; {{ now()->year }} Biro TI — Organisasi Mahasiswa Informatika. Hak cipta dilindungi.</p>
                 <div class="flex items-center gap-2">
                     <img
-                        src="{{ asset('images/logo-biro-ti.jpg') }}"
+                        src="{{ asset('images/logo-biro-ti.png') }}"
                         alt=""
                         aria-hidden="true"
-                        width="22"
-                        height="22"
+                        width="20"
+                        height="20"
                         loading="lazy"
                         decoding="async"
-                        class="h-5.5 w-5.5 rounded-full border border-white/30 bg-white object-cover"
+                        class="h-5 w-5 object-contain"
                     >
                     <span class="font-bold text-white">Biro TI</span>
                 </div>

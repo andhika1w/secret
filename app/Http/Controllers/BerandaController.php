@@ -17,71 +17,78 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class BerandaController extends Controller
 {
+    public const CACHE_KEY_BERANDA = 'publik:beranda:v1';
+
+    public const CACHE_KEY_PROFIL = 'publik:profil_biro:v1';
+
+    public static function hapusCachePublik(): void
+    {
+        Cache::forget(self::CACHE_KEY_BERANDA);
+        Cache::forget(self::CACHE_KEY_PROFIL);
+    }
+
     public function index(): View
     {
         Pengumuman::sinkronkanTerjadwal();
 
-        $daftarProgram = Program::query()
-            ->with('divisi:id,nama,kode')
-            ->aktif()
-            ->orderByDesc('unggulan')
-            ->orderBy('urutan')
-            ->limit(4)
-            ->get();
+        $data = Cache::remember(self::CACHE_KEY_BERANDA, 300, static function (): array {
+            return [
+                'daftarProgram' => Program::query()
+                    ->with('divisi:id,nama,kode')
+                    ->aktif()
+                    ->orderByDesc('unggulan')
+                    ->orderBy('urutan')
+                    ->limit(4)
+                    ->get(),
+                'pengumumanTerbaru' => Pengumuman::query()
+                    ->terlihatOleh(null)
+                    ->where('status', Pengumuman::STATUS_TERBIT)
+                    ->orderByDesc('disematkan')
+                    ->orderByDesc('dipublikasikan_pada')
+                    ->orderByDesc('id')
+                    ->limit(4)
+                    ->get(),
+                'daftarTestimoni' => Testimoni::query()
+                    ->aktif()
+                    ->orderBy('urutan')
+                    ->limit(6)
+                    ->get(),
+                'daftarFaq' => Faq::query()
+                    ->aktif()
+                    ->orderBy('urutan')
+                    ->limit(8)
+                    ->get(),
+                'statistik' => [
+                    'anggota' => User::query()
+                        ->where('aktif', true)
+                        ->whereNotIn('peran', [
+                            Peran::SuperadminPembimbing->value,
+                            Peran::SuperadminKaprodi->value,
+                        ])
+                        ->count(),
+                    'divisi' => Divisi::query()->where('aktif', true)->count(),
+                    'program' => Program::query()->aktif()->count(),
+                    'pengumuman' => Pengumuman::query()
+                        ->terlihatOleh(null)
+                        ->where('status', Pengumuman::STATUS_TERBIT)
+                        ->count(),
+                ],
+            ];
+        });
 
-        $pengumumanTerbaru = Pengumuman::query()
-            ->terlihatOleh(null)
-            ->where('status', Pengumuman::STATUS_TERBIT)
-            ->orderByDesc('disematkan')
-            ->orderByDesc('dipublikasikan_pada')
-            ->orderByDesc('id')
-            ->limit(4)
-            ->get();
-
-        $daftarTestimoni = Testimoni::query()
-            ->aktif()
-            ->orderBy('urutan')
-            ->limit(6)
-            ->get();
-
-        $daftarFaq = Faq::query()
-            ->aktif()
-            ->orderBy('urutan')
-            ->limit(8)
-            ->get();
-
-        $statistik = [
-            'anggota' => User::query()
-                ->where('aktif', true)
-                ->whereNotIn('peran', [
-                    Peran::SuperadminPembimbing->value,
-                    Peran::SuperadminKaprodi->value,
-                ])
-                ->count(),
-            'divisi' => Divisi::query()->where('aktif', true)->count(),
-            'program' => Program::query()->aktif()->count(),
-            'pengumuman' => Pengumuman::query()
-                ->terlihatOleh(null)
-                ->where('status', Pengumuman::STATUS_TERBIT)
-                ->count(),
-        ];
-
-        return view('beranda.index', [
-            'daftarProgram' => $daftarProgram,
-            'pengumumanTerbaru' => $pengumumanTerbaru,
-            'daftarTestimoni' => $daftarTestimoni,
-            'daftarFaq' => $daftarFaq,
-            'statistik' => $statistik,
-        ]);
+        return view('beranda.index', $data);
     }
 
     public function profil(Request $request): View
     {
-        $direktoriProfil = $this->dataDirektoriProfil();
+        $direktoriProfil = Cache::remember(self::CACHE_KEY_PROFIL, 300, function (): array {
+            return $this->dataDirektoriProfil();
+        });
 
         return view('profil-biro.index', [
             'pengurusInti' => $direktoriProfil['pengurusInti'],

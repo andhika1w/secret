@@ -112,25 +112,39 @@ class ProkerLpjSecurityTest extends TestCase
             'catatan' => 'pendek',
         ])->assertSessionHasErrors('catatan');
 
-        // BHP meminta revisi dengan catatan valid
-        $this->actingAs($bhp)->post(route('proker.keputusan', $proker), [
+        // BHP & Ketua menyetujui, lalu Pembimbing (Tahap 3) meminta revisi
+        $this->actingAs($bhp)->post(route('proker.keputusan', $proker), ['keputusan' => 'disetujui']);
+        $this->actingAs($ketua)->post(route('proker.keputusan', $proker), ['keputusan' => 'disetujui']);
+
+        // Banner antrean muncul di Dashboard Pembimbing saat gilirannya tiba
+        $this->actingAs($pembimbing)->get(route('dashboard.superadmin'))
+            ->assertOk()
+            ->assertSee('Menunggu Keputusan Anda (1 Dokumen)')
+            ->assertSee('Seminar Keamanan Siber');
+
+        $this->actingAs($pembimbing)->post(route('proker.keputusan', $proker), [
             'keputusan' => 'revisi',
-            'catatan' => 'Mohon lengkapi rincian RAB konsumsi dan sertifikat.',
+            'catatan' => 'Mohon lengkapi rincian narasumber dan RAB sertifikat.',
         ])->assertRedirect(route('proker.show', $proker));
 
         $proker->refresh();
         $this->assertSame(Proker::STATUS_PERLU_REVISI, $proker->status);
 
+        // Banner perbaikan muncul di Dashboard Ketua Divisi saat status Perlu Revisi
+        $this->actingAs($kadiv)->get(route('dashboard.ketua-divisi'))
+            ->assertOk()
+            ->assertSee('Perlu Perbaikan Divisi Anda (1 Dokumen)');
+
         // Proker berstatus Perlu Revisi TIDAK BOLEH dihapus agar riwayat audit putaran 1 utuh
         $this->actingAs($kadiv)->delete(route('proker.destroy', $proker))->assertForbidden();
         $this->assertDatabaseHas('proker', ['id' => $proker->id]);
 
-        // Ajukan ulang (Putaran 2) -> lolos 4 tahap hingga Kaprodi Final
+        // Ajukan ulang (Putaran 2) -> LANGSUNG kembali ke Pembimbing (status disetujui_ketua) tanpa mengulang BHP & Ketua!
         $this->actingAs($kadiv)->post(route('proker.ajukan', $proker));
-        $this->actingAs($bhp)->post(route('proker.keputusan', $proker), ['keputusan' => 'disetujui']);
-        $this->actingAs($ketua)->post(route('proker.keputusan', $proker), ['keputusan' => 'disetujui']);
+        $proker->refresh();
+        $this->assertSame(Proker::STATUS_DISETUJUI_KETUA, $proker->status);
 
-        // LPJ masih terkunci sebelum Kaprodi menyetujui
+        // LPJ masih terkunci sebelum Kaprodi menyetujui Proker
         $this->actingAs($kadiv)->post(route('proker.lpj.store', $proker), [
             'realisasi_anggaran' => 2400000,
             'ringkasan' => 'Berjalan lancar.',
@@ -160,19 +174,25 @@ class ProkerLpjSecurityTest extends TestCase
             'berkas_lpj' => UploadedFile::fake()->create('lpj-duplikat.pdf', 100, 'application/pdf'),
         ])->assertSessionHasErrors('lpj');
 
-        // Anggota bisa melihat Proker Final, tetapi TIDAK BISA mengunduh LPJ yang belum disetujui Kaprodi
+        // Anggota bisa melihat Proker Final, tetapi TIDAK BISA mengunduh LPJ yang belum disetujui final Ketua
         $this->actingAs($anggota)->get(route('proker.show', $proker))
             ->assertOk()
             ->assertDontSee('Kegiatan terlaksana dengan 120 peserta.');
         $this->actingAs($anggota)->get(route('proker.lpj.berkas', $lpj))->assertForbidden();
 
-        // Ajukan & setujui LPJ hingga Kaprodi Final -> Anggota kini dapat mengunduh LPJ
+        // Ajukan & setujui LPJ dalam 2 tahap ringkas (Verifikasi BHP -> Ketua Final)
         $this->actingAs($kadiv)->post(route('proker.lpj.ajukan', $lpj));
         $this->actingAs($bhp)->post(route('proker.lpj.keputusan', $lpj), ['keputusan' => 'disetujui']);
         $this->actingAs($ketua)->post(route('proker.lpj.keputusan', $lpj), ['keputusan' => 'disetujui']);
-        $this->actingAs($pembimbing)->post(route('proker.lpj.keputusan', $lpj), ['keputusan' => 'disetujui']);
-        $this->actingAs($kaprodi)->post(route('proker.lpj.keputusan', $lpj), ['keputusan' => 'disetujui']);
 
+        $lpj->refresh();
+        $this->assertTrue($lpj->sudahFinal());
+        $this->assertSame(Lpj::STATUS_DISETUJUI_KETUA, $lpj->status);
+
+        // Pembimbing tidak perlu & tidak bisa memutuskan LPJ yang sudah final di tahap Ketua
+        $this->actingAs($pembimbing)->post(route('proker.lpj.keputusan', $lpj), ['keputusan' => 'disetujui'])->assertForbidden();
+
+        // Anggota kini langsung dapat mengunduh LPJ setelah disetujui Ketua
         $this->actingAs($anggota)->get(route('proker.lpj.berkas', $lpj))->assertOk();
     }
 
