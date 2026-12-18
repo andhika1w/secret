@@ -69,6 +69,14 @@
             });
         });
 
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('.agenda-modal.flex').forEach(function (modal) {
+                    closeModal(modal);
+                });
+            }
+        });
+
         document.querySelectorAll('.tag-picker').forEach(function (picker) {
             const search = picker.querySelector('.tag-search');
             const counter = picker.querySelector('.tag-counter');

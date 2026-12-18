@@ -1,32 +1,35 @@
-{{-- Header Brand + Identitas Peran --}}
-<div class="border-b border-[var(--line)] p-4">
-    <div class="flex items-center gap-2">
-        <a href="{{ route($authPeran->dashboardRoute()) }}" class="flex min-w-0 items-center gap-3 text-[var(--ink)] no-underline">
+{{-- Header Brand + Identitas Ruang Kerja --}}
+<div class="border-b border-[var(--line)] p-3.5">
+    <a
+        href="{{ route($authPeran->dashboardRoute()) }}"
+        class="group flex min-w-0 items-center gap-2.5 rounded-lg p-1 text-[var(--ink)] no-underline transition-colors hover:bg-[var(--bg)]"
+    >
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--bg)] p-1.5">
             <img
                 src="{{ asset('images/logo-biro-ti.png') }}"
                 alt="Logo Biro TI"
-                width="40"
-                height="40"
-                class="h-10 w-10 shrink-0 object-contain"
+                width="28"
+                height="28"
+                class="h-full w-full object-contain"
             >
-            <div class="min-w-0">
-                <p class="truncate text-sm font-bold leading-tight text-[var(--navy)]">Portal Organisasi &amp; Biro</p>
-                <p class="truncate text-[11px] text-[var(--ink-muted)]">
-                    Periode {{ $authUser->periode_aktif ?? '2026/2027' }}
-                </p>
-            </div>
-        </a>
-    </div>
+        </span>
+        <div class="min-w-0 flex-1">
+            <p class="truncate text-xs font-bold tracking-tight text-[var(--navy)]">Portal Biro TI</p>
+            <p class="font-mono-num truncate text-[11px] text-[var(--ink-muted)]">
+                Periode {{ $authUser->periode_aktif ?? '2026/2027' }}
+            </p>
+        </div>
+    </a>
 
-    <div class="mt-3.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5">
-        <div class="flex items-center gap-2">
+    <div class="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--bg)]/80 px-2.5 py-2">
+        <div class="flex min-w-0 items-center gap-2">
             <span class="h-2 w-2 shrink-0 rounded-full @yield('sidebar-dot', 'bg-[#0082FF]')"></span>
-            <span class="truncate text-xs font-bold text-[var(--navy)]">{{ $authPeran->kategoriSidebar() }}</span>
+            <span class="truncate text-[11px] font-bold text-[var(--navy)]">{{ $authPeran->kategoriSidebar() }}</span>
         </div>
         @if ($authUser->divisi)
-            <p class="mt-1 pl-4 text-[11px] font-medium text-[#0060BF]">
-                Divisi {{ $authUser->divisi->nama }}
-            </p>
+            <span class="shrink-0 rounded border border-[#0082FF]/20 bg-[#E6F2FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#0060BF]">
+                {{ $authUser->divisi->kode }}
+            </span>
         @endif
     </div>
 </div>

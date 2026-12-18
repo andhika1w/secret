@@ -3,192 +3,202 @@
 @section('title', 'Dashboard Ketua Divisi')
 
 @section('content')
-    <div class="space-y-6">
+    <div x-data="{ cariAnggota: '' }" class="space-y-6">
         @include('absensi._banner-wajib')
         @include('proker.partials.banner-antrean')
 
-        {{-- Executive Navy Hero Divisi --}}
-        <section class="relative overflow-hidden rounded-2xl bg-[#0B1F3A] p-6 text-white shadow-[0_18px_40px_-20px_rgba(11,31,58,0.6)] sm:p-7">
-            <div aria-hidden="true" class="pointer-events-none absolute -top-16 -right-12 h-56 w-56 rounded-full bg-[#0082FF]/25 blur-3xl"></div>
-            <div aria-hidden="true" class="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-[#FF6600]/20 blur-3xl"></div>
+        {{-- Command Header Ruang Koordinasi Divisi --}}
+        <header class="overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#0B1F3A] px-4 py-2.5 text-white sm:px-6">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center rounded-md bg-[#0082FF]/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-200 ring-1 ring-inset ring-sky-300/30">
+                        Divisi {{ strtoupper($user->divisi?->kode ?? 'UMUM') }}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 rounded-md bg-[#FF6600]/25 px-2 py-0.5 text-[11px] font-semibold text-orange-200 ring-1 ring-inset ring-orange-300/30">
+                        <span class="h-1.5 w-1.5 rounded-full bg-[#FF6600]"></span>
+                        Isolasi Per Divisi Aktif
+                    </span>
+                </div>
+                <span class="font-mono-num text-xs font-medium text-sky-200">
+                    {{ now()->format('d M Y') }}
+                </span>
+            </div>
 
-            <div class="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-                <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center rounded-full bg-[#0082FF]/25 px-3 py-1 text-[11px] font-bold tracking-wider text-sky-200 ring-1 ring-inset ring-sky-300/25">
-                            DIVISI {{ strtoupper($user->divisi?->kode ?? 'UMUM') }}
-                        </span>
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-[#FF6600]/25 px-3 py-1 text-xs font-semibold text-orange-200 ring-1 ring-inset ring-orange-300/25">
-                            <span class="h-1.5 w-1.5 rounded-full bg-[#FF6600]"></span>
-                            Isolasi Per Divisi Aktif
-                        </span>
-                        <span class="font-mono-num text-xs text-slate-300">
-                            &bull; {{ now()->format('d M Y') }}
-                        </span>
-                    </div>
-
-                    <h1 class="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <div class="flex flex-col justify-between gap-4 p-5 sm:p-6 lg:flex-row lg:items-center">
+                <div class="min-w-0 space-y-1">
+                    <h1 class="text-xl font-bold tracking-tight text-[var(--ink)] sm:text-2xl">
                         Halo, {{ $user->name }}
                     </h1>
-                    <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-300">
-                        {{ $user->divisi?->deskripsi ?? 'Kelola jadwal rapat divisi, pantau kehadiran, dan koordinasikan seluruh anggota divisi Anda.' }}
+                    <p class="max-w-2xl text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
+                        {{ $user->divisi?->deskripsi ?? 'Kelola pengajuan program kerja & LPJ, jadwal rapat divisi, serta pantau kehadiran anggota divisi Anda.' }}
                     </p>
                 </div>
 
-                <div class="flex shrink-0 flex-wrap items-center gap-2.5">
+                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                    <a
+                        href="{{ route('proker.index') }}"
+                        class="inline-flex h-9 items-center rounded-lg bg-[#0082FF] px-3.5 text-xs font-semibold text-white no-underline shadow-2xs transition-colors hover:bg-[#006AD1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0082FF]"
+                    >
+                        Proker &amp; LPJ
+                    </a>
                     <a
                         href="{{ route('agenda.index') }}"
-                        class="inline-flex h-10 cursor-pointer items-center rounded-xl bg-[#0082FF] px-4 text-xs font-semibold text-white no-underline shadow-sm transition-colors duration-200 hover:bg-[#006AD1]"
+                        class="inline-flex h-9 items-center rounded-lg border border-[var(--line)] bg-white px-3.5 text-xs font-semibold text-[var(--ink)] no-underline shadow-2xs transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0082FF]"
                     >
                         + Tambah Agenda
                     </a>
                     <a
                         href="{{ route('anggota-divisi.index') }}"
-                        class="inline-flex h-10 cursor-pointer items-center rounded-xl border border-white/15 bg-white/10 px-3.5 text-xs font-semibold text-white no-underline transition-colors duration-200 hover:bg-white/20"
+                        class="inline-flex h-9 items-center rounded-lg border border-[var(--line)] bg-white px-3.5 text-xs font-semibold text-[var(--ink)] no-underline shadow-2xs transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0082FF]"
                     >
                         Daftar Anggota
                     </a>
                     <a
                         href="{{ route('absensi.index') }}"
-                        class="inline-flex h-10 cursor-pointer items-center rounded-xl border border-white/15 bg-white/10 px-3.5 text-xs font-semibold text-white no-underline transition-colors duration-200 hover:bg-white/20"
+                        class="inline-flex h-9 items-center rounded-lg border border-[var(--line)] bg-white px-3.5 text-xs font-semibold text-[var(--ink)] no-underline shadow-2xs transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0082FF]"
                     >
                         Presensi
                     </a>
-                    <a
-                        href="{{ route('pengumuman.index') }}"
-                        class="inline-flex h-10 cursor-pointer items-center rounded-xl border border-white/15 bg-white/10 px-3.5 text-xs font-semibold text-white no-underline transition-colors duration-200 hover:bg-white/20"
-                    >
-                        Pengumuman
-                    </a>
                 </div>
             </div>
-        </section>
+        </header>
 
-        {{-- 4-Column Bento KPI Strip --}}
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {{-- 4 Kartu Metrik Divisi --}}
+        <section aria-label="Ringkasan metrik divisi" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <a
                 href="{{ route('anggota-divisi.index') }}"
-                class="group block cursor-pointer rounded-2xl border border-[var(--line)] bg-white p-5 no-underline shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0082FF]/50 hover:shadow-md"
+                class="group block rounded-xl border border-[var(--line)] border-l-4 border-l-[#0082FF] bg-white p-4 no-underline shadow-2xs transition-colors hover:border-[#0082FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0082FF]"
             >
                 <div class="flex items-center justify-between gap-2">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">Anggota Divisi</p>
-                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0082FF]/10 text-[#0060BF]">
-                        <svg aria-hidden="true" class="h-4.5 w-4.5" viewBox="0 0 20 20" fill="currentColor">
-                            <path d="M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM1.49 15.326a.78.78 0 0 1-.358-.442 3 3 0 0 1 4.308-3.516 6.484 6.484 0 0 0-1.905 3.959c-.023.222-.014.442.025.654a4.97 4.97 0 0 1-2.07-.655ZM16.44 15.98a4.97 4.97 0 0 0 2.07-.654.78.78 0 0 0 .357-.442 3 3 0 0 0-4.308-3.517 6.484 6.484 0 0 1 1.907 3.96 2.32 2.32 0 0 1-.026.654ZM18 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM5.304 16.19a.844.844 0 0 1-.277-.71 5 5 0 0 1 9.947 0 .843.843 0 0 1-.277.71A6.975 6.975 0 0 1 10 18a6.974 6.974 0 0 1-4.696-1.81Z" />
-                        </svg>
-                    </span>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Anggota Divisi</p>
+                    <span class="text-xs font-semibold text-[#0060BF]" aria-hidden="true">&rarr;</span>
                 </div>
-                <p class="font-mono-num mt-3 text-3xl font-bold text-[var(--ink)]">{{ $anggotaDivisi }}</p>
-                <p class="mt-1 flex items-center justify-between text-xs text-[var(--ink-muted)]">
-                    <span>Personel divisi {{ $user->divisi?->nama ?? '-' }}</span>
-                    <span class="font-semibold text-[#0060BF] opacity-0 transition-opacity group-hover:opacity-100">&rarr;</span>
-                </p>
+                <p class="font-mono-num mt-2 text-2xl font-bold text-[var(--ink)] sm:text-3xl">{{ $anggotaDivisi }}</p>
+                <p class="mt-1 truncate text-xs text-[var(--ink-muted)]">Personel divisi {{ $user->divisi?->nama ?? '-' }}</p>
             </a>
 
             <a
                 href="{{ route('agenda.index') }}"
-                class="group block cursor-pointer rounded-2xl border border-[var(--line)] bg-white p-5 no-underline shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0082FF]/50 hover:shadow-md"
+                class="group block rounded-xl border border-[var(--line)] border-l-4 border-l-[#FF6600] bg-white p-4 no-underline shadow-2xs transition-colors hover:border-[#FF6600] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0082FF]"
             >
                 <div class="flex items-center justify-between gap-2">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">Agenda Mendatang</p>
-                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF6600]/12 text-[#C2410C]">
-                        <svg aria-hidden="true" class="h-4.5 w-4.5" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M5.75 2a.75.75 0 0 1 .75.75V4h7V2.75a.75.75 0 0 1 1.5 0V4h.25A2.75 2.75 0 0 1 18 6.75v8.5A2.75 2.75 0 0 1 15.25 18H4.75A2.75 2.75 0 0 1 2 15.25v-8.5A2.75 2.75 0 0 1 4.75 4H5V2.75A.75.75 0 0 1 5.75 2Zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75Z" clip-rule="evenodd" />
-                        </svg>
-                    </span>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Agenda Mendatang</p>
+                    <span class="text-xs font-semibold text-[#C2410C]" aria-hidden="true">&rarr;</span>
                 </div>
-                <p class="font-mono-num mt-3 text-3xl font-bold text-[var(--ink)]">{{ $agendaMendatangCount ?? 0 }}</p>
-                <p class="mt-1 flex items-center justify-between text-xs text-[var(--ink-muted)]">
-                    <span>Jadwal biro &amp; divisi</span>
-                    <span class="font-semibold text-[#0060BF] opacity-0 transition-opacity group-hover:opacity-100">&rarr;</span>
-                </p>
+                <p class="font-mono-num mt-2 text-2xl font-bold text-[var(--ink)] sm:text-3xl">{{ $agendaMendatangCount ?? 0 }}</p>
+                <p class="mt-1 text-xs text-[var(--ink-muted)]">Jadwal biro &amp; divisi</p>
             </a>
 
             <a
                 href="{{ route('absensi.index') }}"
-                class="group block cursor-pointer rounded-2xl border border-[var(--line)] bg-white p-5 no-underline shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0082FF]/50 hover:shadow-md"
+                class="group block rounded-xl border border-[var(--line)] border-l-4 border-l-emerald-500 bg-white p-4 no-underline shadow-2xs transition-colors hover:border-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0082FF]"
             >
                 <div class="flex items-center justify-between gap-2">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">Kehadiran Saya</p>
-                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                        <svg aria-hidden="true" class="h-4.5 w-4.5" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
-                        </svg>
-                    </span>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Kehadiran Saya</p>
+                    <span class="text-xs font-semibold text-emerald-700" aria-hidden="true">&rarr;</span>
                 </div>
-                <p class="font-mono-num mt-3 text-3xl font-bold text-[var(--ink)]">{{ $riwayatHadirCount ?? 0 }}</p>
-                <p class="mt-1 flex items-center justify-between text-xs text-[var(--ink-muted)]">
-                    <span>Rekap &amp; absensi divisi</span>
-                    <span class="font-semibold text-[#0060BF] opacity-0 transition-opacity group-hover:opacity-100">&rarr;</span>
-                </p>
+                <p class="font-mono-num mt-2 text-2xl font-bold text-[var(--ink)] sm:text-3xl">{{ $riwayatHadirCount ?? 0 }}</p>
+                <p class="mt-1 text-xs text-[var(--ink-muted)]">Rekap &amp; presensi divisi</p>
             </a>
 
             <a
                 href="{{ route('pengumuman.index') }}"
-                class="group block cursor-pointer rounded-2xl border border-[var(--line)] bg-white p-5 no-underline shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0082FF]/50 hover:shadow-md"
+                class="group block rounded-xl border border-[var(--line)] border-l-4 border-l-[#0B1F3A] bg-white p-4 no-underline shadow-2xs transition-colors hover:border-[#0082FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0082FF]"
             >
                 <div class="flex items-center justify-between gap-2">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">Pengumuman Aktif</p>
-                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0082FF]/10 text-[#0060BF]">
-                        <svg aria-hidden="true" class="h-4.5 w-4.5" viewBox="0 0 20 20" fill="currentColor">
-                            <path d="M13.92 3.845a1.936 1.936 0 0 1 3.46 1.19v9.93a1.936 1.936 0 0 1-3.46 1.19L10.95 12.5H7.25A3.25 3.25 0 0 1 4 9.25v-.5A3.25 3.25 0 0 1 7.25 5.5h3.7l2.97-1.655ZM6 14v1.75a1.75 1.75 0 1 0 3.5 0V14H6Z" />
-                        </svg>
-                    </span>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Pengumuman Aktif</p>
+                    <span class="text-xs font-semibold text-[#0060BF]" aria-hidden="true">&rarr;</span>
                 </div>
-                <p class="font-mono-num mt-3 text-3xl font-bold text-[var(--ink)]">{{ $pengumumanAktifCount ?? 0 }}</p>
-                <p class="mt-1 flex items-center justify-between text-xs text-[var(--ink-muted)]">
-                    <span>Publikasi yang terlihat</span>
-                    <span class="font-semibold text-[#0060BF] opacity-0 transition-opacity group-hover:opacity-100">&rarr;</span>
-                </p>
+                <p class="font-mono-num mt-2 text-2xl font-bold text-[var(--ink)] sm:text-3xl">{{ $pengumumanAktifCount ?? 0 }}</p>
+                <p class="mt-1 text-xs text-[var(--ink-muted)]">Publikasi yang terlihat</p>
             </a>
         </section>
 
         @include('agenda.kalender-dashboard')
 
-        {{-- Bottom Asymmetric Bento Grid: Daftar Anggota Divisi + Pengumuman Terbaru --}}
+        {{-- Tabel Personel Divisi & Pengumuman Terbaru --}}
         <section class="grid gap-5 sm:gap-6 xl:grid-cols-12">
-            <div class="min-w-0 rounded-2xl border border-[var(--line)] bg-white p-4 shadow-sm sm:p-6 xl:col-span-7">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-4">
+            <div class="min-w-0 overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-2xs xl:col-span-7">
+                <div class="flex flex-col justify-between gap-3 border-b border-[var(--line)] px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
                     <div>
-                        <h2 class="text-base font-bold text-[var(--ink)]">Anggota Divisi {{ $user->divisi?->nama ?? '' }}</h2>
-                        <p class="text-xs text-[var(--ink-muted)]">Hanya menampilkan personel yang terdaftar pada divisi Anda.</p>
+                        <h2 class="text-sm font-bold text-[var(--ink)] sm:text-base">
+                            Anggota Divisi {{ $user->divisi?->nama ?? '' }}
+                        </h2>
+                        <p class="text-xs text-[var(--ink-muted)]">Hanya menampilkan personel aktif pada divisi Anda.</p>
                     </div>
+
                     <div class="flex items-center gap-2">
-                        <span class="font-mono-num rounded-lg bg-[#0082FF]/10 px-2.5 py-1 text-xs font-semibold text-[#0060BF]">
+                        @if ($daftarAnggotaDivisi->isNotEmpty())
+                            <input
+                                type="search"
+                                x-model="cariAnggota"
+                                placeholder="Cari nama atau NIM..."
+                                aria-label="Cari anggota divisi"
+                                class="h-8 w-full rounded-lg border border-[var(--line)] bg-white px-2.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[#0082FF] focus:outline-none focus:ring-2 focus:ring-[#0082FF]/20 sm:w-40"
+                            >
+                        @endif
+                        <span class="font-mono-num shrink-0 rounded-md border border-[#0082FF]/20 bg-[#E6F2FF] px-2.5 py-1 text-xs font-bold text-[#0060BF]">
                             {{ $anggotaDivisi }} orang
                         </span>
-                        <a href="{{ route('anggota-divisi.index') }}" class="text-xs font-semibold text-[#0060BF] no-underline hover:underline">
-                            Detail &rarr;
+                        <a
+                            href="{{ route('anggota-divisi.index') }}"
+                            class="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[var(--line)] bg-white px-2.5 text-xs font-semibold text-[var(--ink)] no-underline shadow-2xs transition-colors hover:border-[#0082FF] hover:text-[#0060BF]"
+                        >
+                            <span>Detail</span>
+                            <span aria-hidden="true">&rarr;</span>
                         </a>
                     </div>
                 </div>
 
                 @if ($daftarAnggotaDivisi->isEmpty())
-                    <p class="py-10 text-center text-sm text-[var(--ink-muted)]">
-                        Belum ada anggota terdaftar pada divisi ini.
-                    </p>
+                    <div class="px-4 py-12 text-center">
+                        <p class="text-sm font-semibold text-[var(--ink)]">Belum ada anggota terdaftar</p>
+                        <p class="mt-1 text-xs text-[var(--ink-muted)]">Personel divisi yang terdaftar akan muncul di tabel ini.</p>
+                    </div>
                 @else
-                    <div class="mt-3 divide-y divide-[var(--line)]">
-                        @foreach ($daftarAnggotaDivisi as $anggota)
-                            <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-                                <div class="flex min-w-0 items-center gap-3">
-                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-muted)] text-xs font-bold text-[var(--navy)]">
-                                        {{ strtoupper(mb_substr($anggota->name, 0, 2)) }}
-                                    </span>
-                                    <div class="min-w-0">
-                                        <p class="truncate text-sm font-semibold text-[var(--ink)]">{{ $anggota->name }}</p>
-                                        <p class="font-mono-num text-xs text-[var(--ink-muted)]">NIM: {{ $anggota->nim ?? '-' }}</p>
-                                    </div>
-                                </div>
-                                <span @class([
-                                    'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold',
-                                    'bg-[#FF6600]/12 text-[#C2410C]' => $anggota->peran === \App\Enums\Peran::KetuaDivisi,
-                                    'bg-[#0082FF]/10 text-[#0060BF]' => $anggota->peran !== \App\Enums\Peran::KetuaDivisi,
-                                ])>
-                                    {{ $anggota->labelJabatan() }}
-                                </span>
-                            </div>
-                        @endforeach
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse text-left text-xs">
+                            <thead>
+                                <tr class="border-b border-[var(--line)] bg-[var(--bg)]/70 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                                    <th class="px-4 py-2.5 sm:px-5">Personel</th>
+                                    <th class="px-3 py-2.5">NIM</th>
+                                    <th class="px-4 py-2.5 text-right sm:px-5">Jabatan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[var(--line)]">
+                                @foreach ($daftarAnggotaDivisi as $anggota)
+                                    @php
+                                        $teksCariAnggota = mb_strtolower($anggota->name.' '.($anggota->nim ?? '').' '.$anggota->labelJabatan());
+                                    @endphp
+                                    <tr
+                                        data-search="{{ $teksCariAnggota }}"
+                                        x-show="cariAnggota.trim() === '' || $el.dataset.search.includes(cariAnggota.trim().toLowerCase())"
+                                        class="transition-colors hover:bg-[var(--bg)]/60"
+                                    >
+                                        <td class="px-4 py-3 align-middle sm:px-5">
+                                            <div class="flex items-center gap-2.5">
+                                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface-muted)] text-[11px] font-bold text-[var(--navy)]">
+                                                    {{ strtoupper(mb_substr($anggota->name, 0, 2)) }}
+                                                </span>
+                                                <span class="truncate text-sm font-semibold text-[var(--ink)]">{{ $anggota->name }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="font-mono-num px-3 py-3 align-middle text-[var(--ink-muted)]">
+                                            {{ $anggota->nim ?? '-' }}
+                                        </td>
+                                        <td class="px-4 py-3 text-right align-middle sm:px-5">
+                                            <span @class([
+                                                'inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+                                                'border-[#FF6600]/25 bg-[#FFF1E6] text-[#C2410C]' => $anggota->peran === \App\Enums\Peran::KetuaDivisi,
+                                                'border-[#0082FF]/20 bg-[#E6F2FF] text-[#0060BF]' => $anggota->peran !== \App\Enums\Peran::KetuaDivisi,
+                                            ])>
+                                                {{ $anggota->labelJabatan() }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
                 @endif
             </div>

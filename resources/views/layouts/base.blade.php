@@ -20,19 +20,26 @@
         }
     </script>
 </head>
-<body class="min-h-dvh bg-[var(--bg)] text-[var(--ink)] lg:flex">
+<body class="min-h-dvh bg-[var(--bg)] text-[var(--ink)] antialiased lg:flex">
+    <a
+        href="#main-content"
+        class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[#0B1F3A] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+    >
+        Lewati ke konten utama
+    </a>
+
     @include('layouts.partials.mobile')
 
-    {{-- Sidebar Navigasi per Peran --}}
+    {{-- Sidebar Navigasi per Peran (shadcn/ui Application Sidebar) --}}
     <aside
         id="app-sidebar"
         aria-label="Sidebar navigasi peran"
-        class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-[var(--line)] bg-white transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0"
+        class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-[var(--line)] bg-white transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0"
     >
         @include('layouts.partials.brand')
 
         {{-- Konten Navigasi Sidebar --}}
-        <div class="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        <div class="flex-1 space-y-5 overflow-y-auto px-3 py-3.5">
             @yield('sidebar-nav')
         </div>
 
@@ -43,7 +50,7 @@
     <div class="flex min-w-0 flex-1 flex-col">
         @include('layouts.partials.header')
 
-        <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+        <main id="main-content" class="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
             @include('layouts.partials.alerts')
 
             @yield('content')
