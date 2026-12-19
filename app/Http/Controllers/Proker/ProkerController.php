@@ -395,7 +395,10 @@ class ProkerController extends Controller
             abort(Response::HTTP_NOT_FOUND, 'Berkas proposal tidak ditemukan.');
         }
 
-        return Storage::disk('local')->download($item['path'], $item['nama']);
+        $namaUnduh = basename((string) $item['nama']);
+        $namaUnduh = preg_replace('/[\x00-\x1F\x7F"\\\\\/]+/', '-', $namaUnduh) ?: 'proposal.pdf';
+
+        return Storage::disk('local')->download($item['path'], $namaUnduh);
     }
 
     /**
@@ -446,11 +449,16 @@ class ProkerController extends Controller
         $files = is_array($rawFiles) ? array_values($rawFiles) : [$rawFiles];
 
         $tersimpan = [];
+        $ekstensiDiizinkan = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
 
         try {
             foreach ($files as $idx => $file) {
                 $path = $file->store('proker-proposal', 'local');
-                $ekstensi = strtolower($file->getClientOriginalExtension() ?: pathinfo($path, PATHINFO_EXTENSION) ?: 'pdf');
+                $ekstensiDeteksi = strtolower((string) $file->extension());
+                $ekstensiPath = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
+                $ekstensi = in_array($ekstensiDeteksi, $ekstensiDiizinkan, true)
+                    ? $ekstensiDeteksi
+                    : (in_array($ekstensiPath, $ekstensiDiizinkan, true) ? $ekstensiPath : 'pdf');
                 $namaDasar = pathinfo(basename($file->getClientOriginalName()), PATHINFO_FILENAME);
                 $namaBersih = trim((string) preg_replace('/[^\p{L}\p{N}._\- ]+/u', '-', $namaDasar), ' .-');
                 if ($namaBersih === '') {

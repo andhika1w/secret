@@ -7,6 +7,7 @@ namespace App\Http\Requests\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -52,12 +53,21 @@ class LoginRequest extends FormRequest
 
         $identitas = trim((string) $this->input('identitas'));
         $field = filter_var($identitas, FILTER_VALIDATE_EMAIL) ? 'email' : 'nim';
+        $identitasQuery = $field === 'email' ? Str::lower($identitas) : $identitas;
         $password = (string) $this->input('password');
         $remember = $this->boolean('remember');
 
-        $user = User::query()->where($field, $identitas)->first();
+        $user = User::query()->where($field, $identitasQuery)->first();
 
-        if ($user !== null && ! $user->aktif) {
+        if ($user === null || ! Hash::check($password, $user->password)) {
+            RateLimiter::hit($this->throttleKey(), 900);
+
+            throw ValidationException::withMessages([
+                'identitas' => 'Email/NIM atau kata sandi tidak sesuai.',
+            ]);
+        }
+
+        if (! $user->aktif) {
             RateLimiter::hit($this->throttleKey(), 900);
 
             throw ValidationException::withMessages([
@@ -65,7 +75,7 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        if (! Auth::attempt([$field => $identitas, 'password' => $password], $remember)) {
+        if (! Auth::attempt([$field => $identitasQuery, 'password' => $password], $remember)) {
             RateLimiter::hit($this->throttleKey(), 900);
 
             throw ValidationException::withMessages([

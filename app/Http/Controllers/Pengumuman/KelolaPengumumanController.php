@@ -187,9 +187,11 @@ class KelolaPengumumanController extends Controller
         ];
 
         $lampiranData = [];
+        $pathLampiranLama = $pengumuman->path_lampiran;
+        $hapusLampiranLama = false;
 
-        if ($request->boolean('hapus_lampiran') && $pengumuman->path_lampiran !== null) {
-            Storage::disk('local')->delete($pengumuman->path_lampiran);
+        if ($request->boolean('hapus_lampiran') && $pathLampiranLama !== null) {
+            $hapusLampiranLama = true;
             $lampiranData = [
                 'path_lampiran' => null,
                 'nama_lampiran_asli' => null,
@@ -199,9 +201,7 @@ class KelolaPengumumanController extends Controller
         }
 
         if ($request->hasFile('lampiran')) {
-            if ($pengumuman->path_lampiran !== null) {
-                Storage::disk('local')->delete($pengumuman->path_lampiran);
-            }
+            $hapusLampiranLama = $pathLampiranLama !== null;
             $lampiranData = $this->simpanLampiran($request);
         }
 
@@ -213,6 +213,10 @@ class KelolaPengumumanController extends Controller
             'disematkan' => $this->policy->terbitkanAtauArsipkan($user, $pengumuman) ? $disematkan : $pengumuman->disematkan,
             ...$lampiranData,
         ]);
+
+        if ($hapusLampiranLama && $pathLampiranLama !== null && $pathLampiranLama !== $pengumuman->path_lampiran) {
+            Storage::disk('local')->delete($pathLampiranLama);
+        }
 
         LogAktivitas::catat(
             pelaku: $user,
@@ -245,10 +249,23 @@ class KelolaPengumumanController extends Controller
         $file = $request->file('lampiran');
         $path = Storage::disk('local')->putFile('pengumuman', $file);
 
+        $ekstensiDiizinkan = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png'];
+        $ekstensiDeteksi = strtolower((string) $file->extension());
+        $ekstensiPath = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
+        $ekstensi = in_array($ekstensiDeteksi, $ekstensiDiizinkan, true)
+            ? $ekstensiDeteksi
+            : (in_array($ekstensiPath, $ekstensiDiizinkan, true) ? $ekstensiPath : 'pdf');
+        $namaDasar = pathinfo(basename($file->getClientOriginalName()), PATHINFO_FILENAME);
+        $namaBersih = trim((string) preg_replace('/[^\p{L}\p{N}._\- ]+/u', '-', $namaDasar), ' .-');
+        if ($namaBersih === '') {
+            $namaBersih = 'lampiran-pengumuman';
+        }
+        $namaLampiranAman = mb_substr($namaBersih, 0, 120).'.'.$ekstensi;
+
         return [
             'path_lampiran' => $path,
-            'nama_lampiran_asli' => $file->getClientOriginalName(),
-            'mime_lampiran' => $file->getClientMimeType(),
+            'nama_lampiran_asli' => $namaLampiranAman,
+            'mime_lampiran' => $file->getMimeType() ?: 'application/octet-stream',
             'ukuran_lampiran_byte' => $file->getSize(),
         ];
     }

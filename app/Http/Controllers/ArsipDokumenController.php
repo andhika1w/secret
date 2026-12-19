@@ -194,6 +194,19 @@ class ArsipDokumenController extends Controller
             ]);
         }
 
+        $ekstensiDiizinkan = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png'];
+        $ekstensiDeteksi = strtolower((string) $file->extension());
+        $ekstensiPath = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
+        $ekstensi = in_array($ekstensiDeteksi, $ekstensiDiizinkan, true)
+            ? $ekstensiDeteksi
+            : (in_array($ekstensiPath, $ekstensiDiizinkan, true) ? $ekstensiPath : 'pdf');
+        $namaDasar = pathinfo(basename($file->getClientOriginalName()), PATHINFO_FILENAME);
+        $namaBersih = trim((string) preg_replace('/[^\p{L}\p{N}._\- ]+/u', '-', $namaDasar), ' .-');
+        if ($namaBersih === '') {
+            $namaBersih = 'dokumen-arsip';
+        }
+        $namaBerkasAman = mb_substr($namaBersih, 0, 120).'.'.$ekstensi;
+
         $arsip = ArsipDokumen::query()->create([
             'divisi_id' => $divisiId,
             'diunggah_oleh' => $pelaku->id,
@@ -203,8 +216,8 @@ class ArsipDokumenController extends Controller
             'kategori' => (string) $validated['kategori'],
             'visibilitas' => $visibilitas,
             'path_berkas' => $path,
-            'nama_berkas_asli' => $file->getClientOriginalName(),
-            'tipe_mime' => $file->getClientMimeType() ?: 'application/octet-stream',
+            'nama_berkas_asli' => $namaBerkasAman,
+            'tipe_mime' => $file->getMimeType() ?: 'application/octet-stream',
             'ukuran_byte' => (int) ($file->getSize() ?: 0),
         ]);
 
@@ -246,7 +259,10 @@ class ArsipDokumenController extends Controller
             abort(Response::HTTP_NOT_FOUND, 'Berkas dokumen tidak ditemukan di penyimpanan.');
         }
 
-        return Storage::disk('local')->download($arsip->path_berkas, $arsip->nama_berkas_asli);
+        $namaUnduh = basename((string) $arsip->nama_berkas_asli);
+        $namaUnduh = preg_replace('/[\x00-\x1F\x7F"\\\\\/]+/', '-', $namaUnduh) ?: basename($arsip->path_berkas);
+
+        return Storage::disk('local')->download($arsip->path_berkas, $namaUnduh);
     }
 
     public function destroy(Request $request, ArsipDokumen $arsip): RedirectResponse

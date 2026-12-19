@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -147,6 +148,7 @@ class AnggotaController extends Controller
 
         if (! empty($validated['password'])) {
             $payload['password'] = Hash::make((string) $validated['password']);
+            $anggota->remember_token = Str::random(60);
         }
 
         $fotoLama = $anggota->foto_profil;
@@ -216,10 +218,31 @@ class AnggotaController extends Controller
         if ($pelaku->peran->isSuperadmin()) {
             $namaTarget = $anggota->name;
 
-            DB::transaction(function () use ($pelaku, $anggota, $namaTarget, $request): void {
+            $fotoLama = DB::transaction(function () use ($pelaku, $anggota, &$namaTarget, $request): ?string {
+                $terkunci = User::query()
+                    ->whereKey($anggota->getKey())
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($terkunci === null) {
+                    return null;
+                }
+
+                if ($terkunci->id === $pelaku->id) {
+                    throw ValidationException::withMessages([
+                        'anggota' => 'Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif.',
+                    ]);
+                }
+
+                if ($terkunci->peran->isSuperadmin()) {
+                    abort(Response::HTTP_FORBIDDEN, 'Akun Superadmin tidak dapat dihapus melalui modul ini.');
+                }
+
+                $namaTarget = $terkunci->name;
+
                 Persetujuan::query()
                     ->where('persetujuanable_type', User::class)
-                    ->where('persetujuanable_id', $anggota->id)
+                    ->where('persetujuanable_id', $terkunci->id)
                     ->where('tahap', 'hapus_anggota')
                     ->where('keputusan', 'menunggu')
                     ->update([
@@ -230,22 +253,18 @@ class AnggotaController extends Controller
                         'diputuskan_pada' => now(),
                     ]);
 
-                Absensi::query()->where('user_id', $anggota->id)->delete();
+                Absensi::query()->where('user_id', $terkunci->id)->delete();
 
                 $dataLama = [
-                    'id' => $anggota->id,
-                    'name' => $anggota->name,
-                    'email' => $anggota->email,
-                    'nim' => $anggota->nim,
-                    'peran' => $anggota->peran->value,
+                    'id' => $terkunci->id,
+                    'name' => $terkunci->name,
+                    'email' => $terkunci->email,
+                    'nim' => $terkunci->nim,
+                    'peran' => $terkunci->peran->value,
                 ];
 
-                $fotoLama = $anggota->foto_profil;
-                $anggota->delete();
-
-                if ($fotoLama && Storage::disk('public')->exists($fotoLama)) {
-                    Storage::disk('public')->delete($fotoLama);
-                }
+                $fotoDihapus = $terkunci->foto_profil;
+                $terkunci->delete();
 
                 LogAktivitas::catat(
                     pelaku: $pelaku,
@@ -255,10 +274,22 @@ class AnggotaController extends Controller
                     dataLama: $dataLama,
                     request: $request,
                 );
+
+                return $fotoDihapus;
             });
+
+            if ($fotoLama && Storage::disk('public')->exists($fotoLama)) {
+                Storage::disk('public')->delete($fotoLama);
+            }
 
             return back()->with('status', "Data anggota {$namaTarget} berhasil dihapus permanen.");
         }
+
+        $validatedHapus = $request->validate([
+            'alasan_hapus' => ['nullable', 'string', 'max:500'],
+        ], [
+            'alasan_hapus.max' => 'Alasan penghapusan maksimal 500 karakter.',
+        ]);
 
         $sudahDiajukan = Persetujuan::query()
             ->where('persetujuanable_type', User::class)
@@ -279,7 +310,7 @@ class AnggotaController extends Controller
             ->where('tahap', 'hapus_anggota')
             ->max('putaran')) + 1;
 
-        $catatan = trim((string) $request->input('alasan_hapus'));
+        $catatan = trim((string) ($validatedHapus['alasan_hapus'] ?? ''));
 
         $persetujuan = Persetujuan::query()->create([
             'persetujuanable_type' => User::class,

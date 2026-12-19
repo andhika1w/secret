@@ -34,12 +34,14 @@ class AnggotaDivisiController extends Controller
 
         $daftarDivisi = $divisiQuery->get();
 
-        $totalSeluruhAnggota = User::query()
-            ->when(
-                $user->peran === Peran::KetuaDivisi,
-                static fn (Builder $q): Builder => $q->where('divisi_id', $user->divisi_id)
-            )
-            ->count();
+        $totalSeluruhAnggota = ($user->peran === Peran::KetuaDivisi && $user->divisi_id === null)
+            ? 0
+            : User::query()
+                ->when(
+                    $user->peran === Peran::KetuaDivisi,
+                    static fn (Builder $q): Builder => $q->where('divisi_id', $user->divisi_id)
+                )
+                ->count();
 
         $daftarAngkatan = User::query()
             ->whereNotNull('nim')
@@ -194,7 +196,11 @@ class AnggotaDivisiController extends Controller
         $cari = trim((string) $request->query('cari', ''));
 
         if ($user->peran === Peran::KetuaDivisi) {
-            if ($rawDivisi !== '' && (int) $rawDivisi !== $user->divisi_id) {
+            if ($user->divisi_id === null && $rawDivisi !== '') {
+                abort(Response::HTTP_FORBIDDEN, 'Ketua Divisi harus terdaftar pada divisi terlebih dahulu.');
+            }
+
+            if ($rawDivisi !== '' && (! ctype_digit($rawDivisi) || (int) $rawDivisi !== $user->divisi_id)) {
                 abort(Response::HTTP_FORBIDDEN, 'Ketua Divisi hanya dapat memantau divisinya sendiri.');
             }
 
@@ -207,7 +213,7 @@ class AnggotaDivisiController extends Controller
             'user' => $user,
             'rawDivisi' => $rawDivisi,
             'sudahFilterDivisi' => $rawDivisi !== '',
-            'filterDivisiId' => ($rawDivisi !== '' && $rawDivisi !== 'inti') ? (int) $rawDivisi : null,
+            'filterDivisiId' => ($rawDivisi !== '' && $rawDivisi !== 'inti' && ctype_digit($rawDivisi)) ? (int) $rawDivisi : null,
             'filterInti' => ($rawDivisi === 'inti' && $user->peran !== Peran::KetuaDivisi),
             'filterAngkatan' => $filterAngkatan,
             'cari' => $cari,
@@ -225,7 +231,11 @@ class AnggotaDivisiController extends Controller
         } elseif ($konteks['filterDivisiId'] !== null) {
             $anggotaQuery->where('divisi_id', $konteks['filterDivisiId']);
         } elseif ($konteks['user']->peran === Peran::KetuaDivisi) {
-            $anggotaQuery->where('divisi_id', $konteks['user']->divisi_id);
+            if ($konteks['user']->divisi_id === null) {
+                $anggotaQuery->whereRaw('1 = 0');
+            } else {
+                $anggotaQuery->where('divisi_id', $konteks['user']->divisi_id);
+            }
         }
 
         if ($konteks['filterAngkatan'] !== '' && preg_match('/^\d{4}$/', $konteks['filterAngkatan']) === 1) {

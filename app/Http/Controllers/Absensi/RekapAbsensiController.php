@@ -169,6 +169,10 @@ class RekapAbsensiController extends Controller
         $divisiIdSesi = $sesi->divisiIdEfektif();
 
         if ($user->peran === Peran::KetuaDivisi) {
+            if ($user->divisi_id === null) {
+                abort(Response::HTTP_FORBIDDEN, 'Ketua Divisi harus terdaftar pada divisi terlebih dahulu untuk mengakses rekap presensi.');
+            }
+
             if ($divisiIdSesi !== null && $divisiIdSesi !== $user->divisi_id) {
                 abort(Response::HTTP_FORBIDDEN, 'Anda hanya dapat melihat rekap sesi divisi Anda sendiri.');
             }

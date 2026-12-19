@@ -299,12 +299,13 @@ class BukuPeriodeController extends Controller
 
         $fotoLama = $anggota->foto_profil;
         $fotoBaru = $fotoLama;
+        $hapusFotoLama = false;
 
         if ($request->hasFile('foto_profil')) {
             $fotoBaru = $request->file('foto_profil')->store('buku-periode', 'public');
-            $this->hapusBerkasFotoKhususBuku($fotoLama);
+            $hapusFotoLama = true;
         } elseif ($request->boolean('hapus_foto')) {
-            $this->hapusBerkasFotoKhususBuku($fotoLama);
+            $hapusFotoLama = true;
             $fotoBaru = null;
         }
 
@@ -318,6 +319,10 @@ class BukuPeriodeController extends Controller
             'keterangan' => ! empty($validated['keterangan']) ? trim((string) $validated['keterangan']) : null,
             'urutan' => (int) ($validated['urutan'] ?? $anggota->urutan),
         ]);
+
+        if ($hapusFotoLama && $fotoLama !== $fotoBaru) {
+            $this->hapusBerkasFotoKhususBuku($fotoLama);
+        }
 
         LogAktivitas::catat(
             pelaku: $user,

@@ -42,8 +42,8 @@ Route::post('/berlangganan', [BerandaController::class, 'subscribe'])
 
 Route::prefix('pengumuman-publik')->name('pengumuman.publik.')->group(function (): void {
     Route::get('/', [PengumumanPublikController::class, 'index'])->name('index');
-    Route::get('/{pengumuman}', [PengumumanPublikController::class, 'show'])->name('show');
-    Route::get('/{pengumuman}/lampiran', [PengumumanPublikController::class, 'lampiran'])->name('lampiran');
+    Route::get('/{pengumuman}', [PengumumanPublikController::class, 'show'])->whereNumber('pengumuman')->name('show');
+    Route::get('/{pengumuman}/lampiran', [PengumumanPublikController::class, 'lampiran'])->whereNumber('pengumuman')->name('lampiran');
 });
 
 Route::middleware('guest')->group(function (): void {
@@ -82,7 +82,9 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/sesi/{sesi}', [RekapAbsensiController::class, 'show'])->name('sesi.show');
         Route::get('/sesi/{sesi}/ekspor', [RekapAbsensiController::class, 'ekspor'])->name('sesi.ekspor');
         Route::get('/sesi/{sesi}/cetak', [RekapAbsensiController::class, 'cetak'])->name('sesi.cetak');
-        Route::post('/sesi/{sesi}/hadir', [PencatatanAbsensiController::class, 'hadir'])->name('hadir');
+        Route::post('/sesi/{sesi}/hadir', [PencatatanAbsensiController::class, 'hadir'])
+            ->middleware('throttle:15,1')
+            ->name('hadir');
         Route::post('/sesi/{sesi}/manual', [PencatatanAbsensiController::class, 'catatManual'])->name('manual');
         Route::patch('/sesi/{sesi}/toggle', [AbsensiController::class, 'toggleSesi'])->name('sesi.toggle');
     });
@@ -183,6 +185,8 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/foto', [ProfilController::class, 'updateFoto'])->name('foto.update');
         Route::delete('/foto', [ProfilController::class, 'destroyFoto'])->name('foto.destroy');
         Route::put('/kontak', [ProfilController::class, 'updateKontak'])->name('kontak.update');
-        Route::put('/sandi', [ProfilController::class, 'updateSandi'])->name('sandi.update');
+        Route::put('/sandi', [ProfilController::class, 'updateSandi'])
+            ->middleware('throttle:6,1')
+            ->name('sandi.update');
     });
 });

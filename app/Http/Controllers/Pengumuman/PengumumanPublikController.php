@@ -78,9 +78,12 @@ class PengumumanPublikController extends Controller
             abort(Response::HTTP_NOT_FOUND, 'Berkas lampiran tidak ditemukan.');
         }
 
+        $namaUnduh = basename((string) ($pengumuman->nama_lampiran_asli ?? basename($pengumuman->path_lampiran)));
+        $namaUnduh = preg_replace('/[\x00-\x1F\x7F"\\\\\/]+/', '-', $namaUnduh) ?: basename($pengumuman->path_lampiran);
+
         return Storage::disk('local')->download(
             $pengumuman->path_lampiran,
-            $pengumuman->nama_lampiran_asli ?? basename($pengumuman->path_lampiran),
+            $namaUnduh,
         );
     }
 }

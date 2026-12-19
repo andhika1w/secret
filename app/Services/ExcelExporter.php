@@ -19,12 +19,19 @@ class ExcelExporter
     public function downloadReport(string $filename, array $config): StreamedResponse
     {
         $binary = $this->buildReportBinary($config);
+        $safeFilename = (string) preg_replace('/[^A-Za-z0-9._-]+/', '-', basename($filename));
+        $safeFilename = trim($safeFilename, '.-');
+        if ($safeFilename === '') {
+            $safeFilename = 'laporan.xlsx';
+        } elseif (! str_ends_with(strtolower($safeFilename), '.xlsx')) {
+            $safeFilename .= '.xlsx';
+        }
 
         return new StreamedResponse(static function () use ($binary): void {
             echo $binary;
         }, 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Content-Disposition' => 'attachment; filename="'.$safeFilename.'"',
             'Content-Length' => (string) strlen($binary),
             'Cache-Control' => 'no-store, no-cache, must-revalidate',
             'Pragma' => 'no-cache',

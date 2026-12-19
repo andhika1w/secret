@@ -10,6 +10,7 @@ use App\Models\LogAktivitas;
 use App\Models\SesiAbsensi;
 use App\Models\User;
 use App\Services\WifiKampusValidator;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -36,7 +37,7 @@ class PencatatanAbsensiController extends Controller
         $sesi->load(['divisi', 'agenda']);
         $divisiIdSesi = $sesi->divisiIdEfektif();
 
-        if ($divisiIdSesi !== null && $user->divisi_id !== null && $user->divisi_id !== $divisiIdSesi) {
+        if ($divisiIdSesi !== null && ! $user->adalahPimpinanLintasDivisi() && $user->divisi_id !== $divisiIdSesi) {
             abort(Response::HTTP_FORBIDDEN, 'Sesi presensi ini khusus untuk divisi lain.');
         }
 
@@ -47,9 +48,9 @@ class PencatatanAbsensiController extends Controller
         }
 
         if ($sesi->kode_token !== null && $sesi->kode_token !== '') {
-            $tokenInput = trim((string) $request->input('kode_token'));
+            $tokenInput = strtoupper(trim((string) $request->input('kode_token')));
 
-            if (strcasecmp($tokenInput, $sesi->kode_token) !== 0) {
+            if (! hash_equals(strtoupper($sesi->kode_token), $tokenInput)) {
                 throw ValidationException::withMessages([
                     'kode_token' => 'Kode token presensi tidak sesuai.',
                 ]);
@@ -80,18 +81,24 @@ class PencatatanAbsensiController extends Controller
             ]);
         }
 
-        $catatan = Absensi::query()->create([
-            'sesi_absensi_id' => $sesi->id,
-            'user_id' => $user->id,
-            'nama_peserta_snapshot' => $user->name,
-            'divisi_id_snapshot' => $user->divisi_id,
-            'status' => 'hadir',
-            'metode' => 'mandiri',
-            'waktu_absen' => now(),
-            'alamat_ip' => $ipKlien,
-            'terverifikasi_wifi_kampus' => $terverifikasiWifi,
-            'dicatat_oleh' => $user->id,
-        ]);
+        try {
+            $catatan = Absensi::query()->create([
+                'sesi_absensi_id' => $sesi->id,
+                'user_id' => $user->id,
+                'nama_peserta_snapshot' => $user->name,
+                'divisi_id_snapshot' => $user->divisi_id,
+                'status' => 'hadir',
+                'metode' => 'mandiri',
+                'waktu_absen' => now(),
+                'alamat_ip' => $ipKlien,
+                'terverifikasi_wifi_kampus' => $terverifikasiWifi,
+                'dicatat_oleh' => $user->id,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'presensi' => 'Presensi Anda sudah tercatat pada sesi ini dan tidak dapat diubah kembali.',
+            ]);
+        }
 
         LogAktivitas::catat(
             pelaku: $user,
@@ -128,6 +135,13 @@ class PencatatanAbsensiController extends Controller
 
         if (! $peserta->peran->wajibAbsen()) {
             abort(Response::HTTP_FORBIDDEN, 'Superadmin tidak termasuk peserta wajib presensi.');
+        }
+
+        $sesi->loadMissing(['divisi', 'agenda']);
+        $divisiIdSesi = $sesi->divisiIdEfektif();
+
+        if ($divisiIdSesi !== null && ! $peserta->adalahPimpinanLintasDivisi() && $peserta->divisi_id !== $divisiIdSesi) {
+            abort(Response::HTTP_FORBIDDEN, 'Peserta berada di luar cakupan divisi sesi presensi ini.');
         }
 
         $catatan = Absensi::query()->updateOrCreate(
