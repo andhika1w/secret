@@ -27,7 +27,7 @@ class KelolaAgendaController extends Controller
         $pelaku = $request->user();
 
         if (! $pelaku->peran->bisaKelolaAgenda()) {
-            abort(Response::HTTP_FORBIDDEN, 'Hanya Superadmin, Ketua, atau Ketua Divisi yang dapat membuat agenda.');
+            abort(Response::HTTP_FORBIDDEN, 'Hanya Superadmin, Ketua, Sekretaris, atau Ketua Divisi yang dapat membuat agenda.');
         }
 
         ['validated' => $validated, 'waktuMulai' => $waktuMulai, 'waktuSelesai' => $waktuSelesai] = $this->validasiDanResolusiWaktu($request);
@@ -84,7 +84,7 @@ class KelolaAgendaController extends Controller
         $pelaku = $request->user();
 
         if (! $pelaku->peran->bisaKelolaAgenda()) {
-            abort(Response::HTTP_FORBIDDEN, 'Hanya Superadmin, Ketua, atau Ketua Divisi yang dapat mengubah agenda.');
+            abort(Response::HTTP_FORBIDDEN, 'Hanya Superadmin, Ketua, Sekretaris, atau Ketua Divisi yang dapat mengubah agenda.');
         }
 
         if ($pelaku->peran === Peran::KetuaDivisi && $agenda->divisi_id !== $pelaku->divisi_id) {
@@ -151,7 +151,7 @@ class KelolaAgendaController extends Controller
         $pelaku = $request->user();
 
         if (! $pelaku->peran->bisaKelolaAgenda()) {
-            abort(Response::HTTP_FORBIDDEN, 'Hanya Superadmin, Ketua, atau Ketua Divisi yang dapat menghapus agenda.');
+            abort(Response::HTTP_FORBIDDEN, 'Hanya Superadmin, Ketua, Sekretaris, atau Ketua Divisi yang dapat menghapus agenda.');
         }
 
         if ($pelaku->peran === Peran::KetuaDivisi && $agenda->divisi_id !== $pelaku->divisi_id) {

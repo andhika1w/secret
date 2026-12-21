@@ -112,8 +112,8 @@ class AgendaTest extends TestCase
 
         $tanggal = now()->addDays(3)->format('Y-m-d');
 
-        // BHP & Anggota bersifat read-only dan ditolak saat store
-        foreach ([$sekretaris, $bendahara, $anggotaHrp] as $penggunaReadOnly) {
+        // Bendahara & Anggota bersifat read-only dan ditolak saat store
+        foreach ([$bendahara, $anggotaHrp] as $penggunaReadOnly) {
             $this->actingAs($penggunaReadOnly)->get(route('agenda.index'))->assertOk();
             $this->actingAs($penggunaReadOnly)->post(route('agenda.store'), [
                 'judul' => 'Agenda Tidak Sah',
@@ -124,6 +124,55 @@ class AgendaTest extends TestCase
                 'jam_selesai' => '11:00',
             ])->assertForbidden();
         }
+
+        // Sekretaris BHP dapat melihat tombol Tambah Agenda serta membuat, mengubah, dan menghapus agenda lintas divisi
+        $this->actingAs($sekretaris)
+            ->get(route('agenda.index'))
+            ->assertOk()
+            ->assertSeeText('Tambah Agenda');
+
+        $this->actingAs($sekretaris)->post(route('agenda.store'), [
+            'judul' => 'Rapat Koordinasi Sekretaris',
+            'jenis' => 'rapat',
+            'lokasi' => 'Ruang Sekretariat Biro TI',
+            'divisi_id' => '',
+            'tanggal' => $tanggal,
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '10:00',
+            'ditunjuk_ids' => [$anggotaHrp->id, $anggotaRitek->id],
+        ])->assertRedirect(route('agenda.index', ['bulan' => now()->addDays(3)->format('Y-m')]));
+
+        $agendaSekretaris = Agenda::query()->where('judul', 'Rapat Koordinasi Sekretaris')->firstOrFail();
+        $this->assertDatabaseHas('agenda_ditunjuk', [
+            'agenda_id' => $agendaSekretaris->id,
+            'user_id' => $anggotaHrp->id,
+        ]);
+        $this->assertDatabaseHas('agenda_ditunjuk', [
+            'agenda_id' => $agendaSekretaris->id,
+            'user_id' => $anggotaRitek->id,
+        ]);
+
+        $this->actingAs($sekretaris)->put(route('agenda.update', $agendaSekretaris), [
+            'judul' => 'Rapat Koordinasi Sekretaris Revisi',
+            'jenis' => 'evaluasi',
+            'lokasi' => 'Ruang Rapat H.2.1',
+            'divisi_id' => '',
+            'tanggal' => $tanggal,
+            'jam_mulai' => '09:00',
+            'jam_selesai' => '11:00',
+            'ditunjuk_ids' => [$anggotaHrp->id],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('agenda', [
+            'id' => $agendaSekretaris->id,
+            'judul' => 'Rapat Koordinasi Sekretaris Revisi',
+        ]);
+
+        $this->actingAs($sekretaris)
+            ->delete(route('agenda.destroy', $agendaSekretaris))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('agenda', ['id' => $agendaSekretaris->id]);
 
         // Superadmin dapat membuat rapat dengan ruangan, jam, dan tag anggota lintas divisi
         $this->actingAs($superadmin)->post(route('agenda.store'), [

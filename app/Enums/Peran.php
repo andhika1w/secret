@@ -155,19 +155,19 @@ enum Peran: string
     }
 
     /**
-     * Superadmin, Ketua, dan Ketua Divisi dapat mengelola jadwal agenda kegiatan.
+     * Superadmin, Ketua, Sekretaris BHP, dan Ketua Divisi dapat mengelola jadwal agenda kegiatan.
      */
     public function bisaKelolaAgenda(): bool
     {
-        return $this->isSuperadmin() || in_array($this, [self::Ketua, self::KetuaDivisi], true);
+        return $this->isSuperadmin() || in_array($this, [self::Ketua, self::BhpSekretaris, self::KetuaDivisi], true);
     }
 
     /**
-     * Superadmin dan Ketua dapat mengelola agenda tingkat biro maupun lintas divisi serta men-tag semua anggota.
+     * Superadmin, Ketua, dan Sekretaris BHP dapat mengelola agenda tingkat biro maupun lintas divisi serta men-tag semua anggota.
      */
     public function bisaKelolaAgendaLintasDivisi(): bool
     {
-        return $this->isSuperadmin() || $this === self::Ketua;
+        return $this->isSuperadmin() || in_array($this, [self::Ketua, self::BhpSekretaris], true);
     }
 
     /**
