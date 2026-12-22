@@ -5,7 +5,6 @@ namespace App\Providers;
 use App\Models\BukuPeriode;
 use App\Models\BukuPeriodeAnggota;
 use App\Models\Divisi;
-use App\Models\Faq;
 use App\Models\GaleriKegiatan;
 use App\Models\PengaturanSistem;
 use App\Models\Pengumuman;
@@ -65,7 +64,6 @@ class AppServiceProvider extends ServiceProvider
         foreach ([
             Program::class,
             Testimoni::class,
-            Faq::class,
             Divisi::class,
             User::class,
             BukuPeriode::class,

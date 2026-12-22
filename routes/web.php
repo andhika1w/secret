@@ -18,7 +18,6 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KontenPublik\BukuPeriodeController;
-use App\Http\Controllers\KontenPublik\FaqPublikController;
 use App\Http\Controllers\KontenPublik\GaleriKegiatanController;
 use App\Http\Controllers\KontenPublik\KontenPublikController;
 use App\Http\Controllers\KontenPublik\PengaturanSitusController;
@@ -165,10 +164,6 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/testimoni', [TestimoniPublikController::class, 'store'])->name('testimoni.store');
         Route::put('/testimoni/{testimoni}', [TestimoniPublikController::class, 'update'])->whereNumber('testimoni')->name('testimoni.update');
         Route::delete('/testimoni/{testimoni}', [TestimoniPublikController::class, 'destroy'])->whereNumber('testimoni')->name('testimoni.destroy');
-
-        Route::post('/faq', [FaqPublikController::class, 'store'])->name('faq.store');
-        Route::put('/faq/{faq}', [FaqPublikController::class, 'update'])->whereNumber('faq')->name('faq.update');
-        Route::delete('/faq/{faq}', [FaqPublikController::class, 'destroy'])->whereNumber('faq')->name('faq.destroy');
 
         Route::patch('/subscriber/{subscriber}/toggle', [SubscriberPublikController::class, 'toggle'])->whereNumber('subscriber')->name('subscriber.toggle');
         Route::delete('/subscriber/{subscriber}', [SubscriberPublikController::class, 'destroy'])->whereNumber('subscriber')->name('subscriber.destroy');

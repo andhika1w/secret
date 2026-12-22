@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\Divisi;
-use App\Models\Faq;
 use App\Models\Program;
 use App\Models\Testimoni;
 use Illuminate\Database\Seeder;
@@ -142,49 +141,6 @@ class LandingPageSeeder extends Seeder
         foreach ($daftarTestimoni as $item) {
             Testimoni::query()->updateOrCreate(
                 ['nama' => $item['nama'], 'jabatan' => $item['jabatan']],
-                [
-                    ...$item,
-                    'aktif' => true,
-                ],
-            );
-        }
-
-        $daftarFaq = [
-            [
-                'pertanyaan' => 'Siapa saja yang dapat bergabung menjadi anggota Biro TI?',
-                'jawaban' => 'Seluruh mahasiswa aktif Program Studi Informatika dari berbagai angkatan dapat mendaftar saat masa rekrutmen terbuka diumumkan melalui portal pengumuman resmi.',
-                'kategori' => 'Keanggotaan',
-                'urutan' => 1,
-            ],
-            [
-                'pertanyaan' => 'Bagaimana cara mendaftar dan memantau jadwal rekrutmen pengurus?',
-                'jawaban' => 'Informasi jadwal, persyaratan berkas, dan tahapan seleksi selalu dipublikasikan di halaman Pengumuman Publik serta dikirimkan melalui buletin surel bagi pelanggan.',
-                'kategori' => 'Keanggotaan',
-                'urutan' => 2,
-            ],
-            [
-                'pertanyaan' => 'Apakah mahasiswa baru tanpa pengalaman pemrograman boleh ikut kegiatan?',
-                'jawaban' => 'Tentu boleh. Program pelatihan dan kelas bimbingan disusun berjenjang mulai dari tingkat dasar sehingga mahasiswa baru dapat belajar bersama dari nol.',
-                'kategori' => 'Program',
-                'urutan' => 3,
-            ],
-            [
-                'pertanyaan' => 'Apa perbedaan halaman publik dengan Portal Internal Biro TI?',
-                'jawaban' => 'Halaman publik terbuka untuk umum guna melihat profil, program kerja, dan pengumuman resmi. Portal Internal digunakan oleh anggota dan pengurus terdaftar untuk presensi, kalender agenda, dan arsip dokumen.',
-                'kategori' => 'Portal',
-                'urutan' => 4,
-            ],
-            [
-                'pertanyaan' => 'Bagaimana cara mengajukan kerja sama media atau kegiatan bersama Biro TI?',
-                'jawaban' => 'Silakan kirimkan proposal singkat atau surat permohonan kerja sama melalui alamat surel resmi sekretariat@biroti.ac.id untuk ditindaklanjuti oleh pengurus harian.',
-                'kategori' => 'Kolaborasi',
-                'urutan' => 5,
-            ],
-        ];
-
-        foreach ($daftarFaq as $item) {
-            Faq::query()->updateOrCreate(
-                ['pertanyaan' => $item['pertanyaan']],
                 [
                     ...$item,
                     'aktif' => true,

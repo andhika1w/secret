@@ -7,7 +7,6 @@ namespace App\Http\Controllers\KontenPublik;
 use App\Http\Controllers\Controller;
 use App\Models\BukuPeriode;
 use App\Models\Divisi;
-use App\Models\Faq;
 use App\Models\Program;
 use App\Models\Subscriber;
 use App\Models\Testimoni;
@@ -17,7 +16,7 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Panel admin terpusat untuk mengelola konten landing page publik (Program, Testimoni, FAQ, Subscriber).
+ * Panel admin terpusat untuk mengelola konten landing page publik (Program, Buku Periode, Testimoni, Subscriber).
  */
 class KontenPublikController extends Controller
 {
@@ -30,7 +29,7 @@ class KontenPublikController extends Controller
         }
 
         $tabAktif = (string) $request->query('tab', 'program');
-        if (! in_array($tabAktif, ['program', 'testimoni', 'faq', 'subscriber', 'buku'], true)) {
+        if (! in_array($tabAktif, ['program', 'testimoni', 'subscriber', 'buku'], true)) {
             $tabAktif = 'program';
         }
 
@@ -48,12 +47,6 @@ class KontenPublikController extends Controller
             ->get();
 
         $daftarTestimoni = Testimoni::query()
-            ->orderByDesc('aktif')
-            ->orderBy('urutan')
-            ->orderByDesc('id')
-            ->get();
-
-        $daftarFaq = Faq::query()
             ->orderByDesc('aktif')
             ->orderBy('urutan')
             ->orderByDesc('id')
@@ -85,7 +78,6 @@ class KontenPublikController extends Controller
             'daftarDivisi' => $daftarDivisi,
             'daftarProgram' => $daftarProgram,
             'daftarTestimoni' => $daftarTestimoni,
-            'daftarFaq' => $daftarFaq,
             'daftarSubscriber' => $daftarSubscriber,
             'daftarBukuPeriode' => $daftarBukuPeriode,
             'daftarAkunPilihan' => $daftarAkunPilihan,
@@ -95,8 +87,6 @@ class KontenPublikController extends Controller
                 'program_aktif' => $daftarProgram->where('aktif', true)->count(),
                 'testimoni_total' => $daftarTestimoni->count(),
                 'testimoni_aktif' => $daftarTestimoni->where('aktif', true)->count(),
-                'faq_total' => $daftarFaq->count(),
-                'faq_aktif' => $daftarFaq->where('aktif', true)->count(),
                 'subscriber_total' => $daftarSubscriber->count(),
                 'subscriber_aktif' => $daftarSubscriber->where('aktif', true)->count(),
                 'buku_total' => $daftarBukuPeriode->count(),

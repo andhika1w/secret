@@ -48,8 +48,8 @@
                 <div class="sm:col-span-3">
                     <label for="jenis_baru" class="field-label">Jenis</label>
                     <select id="jenis_baru" name="jenis" required class="field-input">
-                        <option value="misi">Misi</option>
                         <option value="visi">Visi</option>
+                        <option value="misi">Misi</option>
                     </select>
                 </div>
                 <div class="sm:col-span-7">
@@ -72,11 +72,11 @@
             </form>
         </section>
 
-        {{-- 2 Kolom Split Misi (Navy) & Visi (Biru) --}}
+        {{-- 2 Kolom Split Visi (Biru) & Misi (Navy) --}}
         <div class="grid gap-5 lg:grid-cols-2">
             @foreach ([
-                'misi' => ['label' => 'Misi Kami', 'bar' => 'bg-[#0B1F3A] border-b-2 border-[#FF6600]', 'items' => $daftarMisi, 'dot' => 'bg-[#FF6600]'],
                 'visi' => ['label' => 'Visi Kami', 'bar' => 'bg-[#006AD1] border-b-2 border-[#0B1F3A]', 'items' => $daftarVisi, 'dot' => 'bg-[#0082FF]'],
+                'misi' => ['label' => 'Misi Kami', 'bar' => 'bg-[#0B1F3A] border-b-2 border-[#FF6600]', 'items' => $daftarMisi, 'dot' => 'bg-[#FF6600]'],
             ] as $jenisKey => $panel)
                 <section class="overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-xs">
                     <div class="flex items-center justify-between px-5 py-3.5 text-white {{ $panel['bar'] }}">
@@ -153,8 +153,8 @@
                             <div>
                                 <label class="field-label">Jenis</label>
                                 <select name="jenis" x-model="editPoin.jenis" class="field-input">
-                                    <option value="misi">Misi</option>
                                     <option value="visi">Visi</option>
+                                    <option value="misi">Misi</option>
                                 </select>
                             </div>
                             <div>
