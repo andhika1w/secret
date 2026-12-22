@@ -8,6 +8,7 @@ use App\Enums\Peran;
 use App\Models\Divisi;
 use App\Models\GaleriKegiatan;
 use App\Models\Pengumuman;
+use App\Models\PengurusIntiPublik;
 use App\Models\Program;
 use App\Models\Testimoni;
 use App\Models\User;
@@ -98,29 +99,42 @@ class BerandaController extends Controller
                     ->get()
                     ->map(static fn (GaleriKegiatan $item): array => $item->getAttributes())
                     ->all(),
-                'daftarPengurusInti' => User::query()
-                    ->with('divisi:id,nama')
-                    ->where('aktif', true)
-                    ->whereIn('peran', [
-                        Peran::Ketua->value,
-                        Peran::BhpSekretaris->value,
-                        Peran::BhpBendahara->value,
-                        Peran::KetuaDivisi->value,
-                    ])
-                    ->orderByRaw("CASE peran
-                        WHEN 'ketua' THEN 1
-                        WHEN 'bhp_sekretaris' THEN 2
-                        WHEN 'bhp_bendahara' THEN 3
-                        WHEN 'ketua_divisi' THEN 4
-                        ELSE 5 END")
-                    ->orderBy('divisi_id')
-                    ->orderBy('name')
-                    ->get(['id', 'divisi_id', 'name', 'peran', 'jabatan'])
-                    ->map(static fn (User $u): array => [
-                        'nama' => $u->name,
-                        'jabatan' => $u->labelJabatan(),
-                    ])
-                    ->all(),
+                'daftarPengurusInti' => PengurusIntiPublik::query()->exists()
+                    ? PengurusIntiPublik::query()
+                        ->aktif()
+                        ->orderBy('urutan')
+                        ->orderBy('id')
+                        ->get()
+                        ->map(static fn (PengurusIntiPublik $item): array => [
+                            'nama' => $item->nama,
+                            'jabatan' => $item->jabatan,
+                            'foto' => $item->urlFoto(),
+                        ])
+                        ->all()
+                    : User::query()
+                        ->with('divisi:id,nama')
+                        ->where('aktif', true)
+                        ->whereIn('peran', [
+                            Peran::Ketua->value,
+                            Peran::BhpSekretaris->value,
+                            Peran::BhpBendahara->value,
+                            Peran::KetuaDivisi->value,
+                        ])
+                        ->orderByRaw("CASE peran
+                            WHEN 'ketua' THEN 1
+                            WHEN 'bhp_sekretaris' THEN 2
+                            WHEN 'bhp_bendahara' THEN 3
+                            WHEN 'ketua_divisi' THEN 4
+                            ELSE 5 END")
+                        ->orderBy('divisi_id')
+                        ->orderBy('name')
+                        ->get(['id', 'divisi_id', 'name', 'peran', 'jabatan'])
+                        ->map(static fn (User $u): array => [
+                            'nama' => $u->name,
+                            'jabatan' => $u->labelJabatan(),
+                            'foto' => null,
+                        ])
+                        ->all(),
                 'visi' => $visiDb,
                 'misi' => $misiDb,
                 'statistik' => [

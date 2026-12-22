@@ -8,6 +8,7 @@ use App\Models\Divisi;
 use App\Models\GaleriKegiatan;
 use App\Models\PengaturanSistem;
 use App\Models\Pengumuman;
+use App\Models\PengurusIntiPublik;
 use App\Models\Persetujuan;
 use App\Models\Program;
 use App\Models\SesiAbsensi;
@@ -70,6 +71,7 @@ class AppServiceProvider extends ServiceProvider
             BukuPeriodeAnggota::class,
             VisiMisiPublik::class,
             GaleriKegiatan::class,
+            PengurusIntiPublik::class,
             PengaturanSistem::class,
         ] as $modelPublik) {
             $modelPublik::saved($hapusCachePublik);

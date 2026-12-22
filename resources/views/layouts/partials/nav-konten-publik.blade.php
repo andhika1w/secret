@@ -4,6 +4,7 @@
         ['label' => 'Ringkasan Konten', 'route' => 'konten-publik.index', 'aktif' => request()->routeIs('konten-publik.index')],
         ['label' => 'Pengaturan Situs', 'route' => 'konten-publik.situs.edit', 'aktif' => request()->routeIs('konten-publik.situs.*')],
         ['label' => 'Visi & Misi', 'route' => 'konten-publik.visi-misi.index', 'aktif' => request()->routeIs('konten-publik.visi-misi.*')],
+        ['label' => 'Pengurus Inti', 'route' => 'konten-publik.pengurus-inti.index', 'aktif' => request()->routeIs('konten-publik.pengurus-inti.*')],
         ['label' => 'Galeri Kegiatan', 'route' => 'konten-publik.galeri.index', 'aktif' => request()->routeIs('konten-publik.galeri.*')],
     ];
 @endphp

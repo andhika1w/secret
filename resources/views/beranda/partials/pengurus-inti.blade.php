@@ -91,15 +91,20 @@
                             : 'border-[var(--line)] bg-[#F1F5F9] dark:bg-[var(--surface-muted)]'"
                         class="absolute flex w-[235px] flex-col overflow-hidden rounded-2xl border transition-all duration-500 ease-out sm:w-[255px]"
                     >
-                        {{-- Area Foto Potret 3:4 (Dibiarkan Kosong Sesuai Permintaan) --}}
-                        <div class="aspect-[3/4] w-full border-b border-[var(--line)] bg-gradient-to-b from-[#F8FAFC] to-[#EEF2F7] dark:from-[var(--surface)] dark:to-[var(--surface-muted)]">
-                            <div class="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
-                                <span aria-hidden="true" class="flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-[var(--line)] bg-white/80 text-[var(--ink-muted)]/40 dark:bg-[var(--surface)]">
-                                    <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-                                    </svg>
-                                </span>
-                            </div>
+                        {{-- Area Foto Potret 3:4 (Kosong bila belum diunggah dari panel Konten Publik) --}}
+                        <div class="aspect-[3/4] w-full overflow-hidden border-b border-[var(--line)] bg-gradient-to-b from-[#F8FAFC] to-[#EEF2F7] dark:from-[var(--surface)] dark:to-[var(--surface-muted)]">
+                            <template x-if="orang.foto">
+                                <img :src="orang.foto" :alt="'Foto ' + orang.nama" loading="lazy" class="h-full w-full object-cover object-top">
+                            </template>
+                            <template x-if="!orang.foto">
+                                <div class="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
+                                    <span aria-hidden="true" class="flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-[var(--line)] bg-white/80 text-[var(--ink-muted)]/40 dark:bg-[var(--surface)]">
+                                        <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                                        </svg>
+                                    </span>
+                                </div>
+                            </template>
                         </div>
 
                         {{-- Bagian Bawah: Garis Aksen, Nama, & Jabatan --}}

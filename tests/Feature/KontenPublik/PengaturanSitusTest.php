@@ -8,6 +8,7 @@ use App\Enums\Peran;
 use App\Models\BukuPeriode;
 use App\Models\Divisi;
 use App\Models\GaleriKegiatan;
+use App\Models\PengurusIntiPublik;
 use App\Models\Program;
 use App\Models\User;
 use App\Models\VisiMisiPublik;
@@ -383,5 +384,59 @@ class PengaturanSitusTest extends TestCase
             ->assertRedirect(route('konten-publik.index', ['tab' => 'program']));
 
         Storage::disk('public')->assertMissing($pathLama);
+    }
+
+    public function test_kelola_pengurus_inti_publik_tambah_ubah_foto_dan_hapus(): void
+    {
+        Storage::fake('public');
+
+        $ketua = User::factory()->create(['peran' => Peran::Ketua]);
+        $anggota = User::factory()->create(['peran' => Peran::Anggota]);
+
+        $this->actingAs($anggota)->get(route('konten-publik.pengurus-inti.index'))->assertForbidden();
+
+        $this->actingAs($ketua)
+            ->get(route('konten-publik.pengurus-inti.index'))
+            ->assertOk()
+            ->assertSeeText('Kelola Pengurus Inti');
+
+        $this->actingAs($ketua)
+            ->post(route('konten-publik.pengurus-inti.store'), [
+                'nama' => 'Raka Pratama',
+                'jabatan' => 'Ketua Umum',
+                'urutan' => 1,
+                'aktif' => '1',
+            ])
+            ->assertRedirect(route('konten-publik.pengurus-inti.index'));
+
+        $entri = PengurusIntiPublik::query()->where('nama', 'Raka Pratama')->firstOrFail();
+        $this->assertNull($entri->foto);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Raka Pratama')
+            ->assertSee('Ketua Umum');
+
+        $this->actingAs($ketua)
+            ->put(route('konten-publik.pengurus-inti.update', $entri), [
+                'nama' => 'Raka Pratama Updated',
+                'jabatan' => 'Ketua Umum Biro TI',
+                'urutan' => 1,
+                'aktif' => '1',
+                'foto' => UploadedFile::fake()->image('ketua.jpg', 600, 800),
+            ])
+            ->assertRedirect(route('konten-publik.pengurus-inti.index'));
+
+        $entri->refresh();
+        $this->assertNotNull($entri->foto);
+        Storage::disk('public')->assertExists($entri->foto);
+
+        $fotoLama = $entri->foto;
+        $this->actingAs($ketua)
+            ->delete(route('konten-publik.pengurus-inti.destroy', $entri))
+            ->assertRedirect(route('konten-publik.pengurus-inti.index'));
+
+        $this->assertDatabaseMissing('pengurus_inti_publik', ['id' => $entri->id]);
+        Storage::disk('public')->assertMissing($fotoLama);
     }
 }

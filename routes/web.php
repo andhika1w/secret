@@ -21,6 +21,7 @@ use App\Http\Controllers\KontenPublik\BukuPeriodeController;
 use App\Http\Controllers\KontenPublik\GaleriKegiatanController;
 use App\Http\Controllers\KontenPublik\KontenPublikController;
 use App\Http\Controllers\KontenPublik\PengaturanSitusController;
+use App\Http\Controllers\KontenPublik\PengurusIntiPublikController;
 use App\Http\Controllers\KontenPublik\ProgramPublikController;
 use App\Http\Controllers\KontenPublik\SubscriberPublikController;
 use App\Http\Controllers\KontenPublik\TestimoniPublikController;
@@ -186,6 +187,12 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/galeri', [GaleriKegiatanController::class, 'store'])->name('galeri.store');
         Route::put('/galeri/{galeri}', [GaleriKegiatanController::class, 'update'])->whereNumber('galeri')->name('galeri.update');
         Route::delete('/galeri/{galeri}', [GaleriKegiatanController::class, 'destroy'])->whereNumber('galeri')->name('galeri.destroy');
+
+        Route::get('/pengurus-inti', [PengurusIntiPublikController::class, 'index'])->name('pengurus-inti.index');
+        Route::post('/pengurus-inti', [PengurusIntiPublikController::class, 'store'])->name('pengurus-inti.store');
+        Route::post('/pengurus-inti/impor-aktif', [PengurusIntiPublikController::class, 'imporAktif'])->name('pengurus-inti.impor-aktif');
+        Route::put('/pengurus-inti/{pengurusInti}', [PengurusIntiPublikController::class, 'update'])->whereNumber('pengurusInti')->name('pengurus-inti.update');
+        Route::delete('/pengurus-inti/{pengurusInti}', [PengurusIntiPublikController::class, 'destroy'])->whereNumber('pengurusInti')->name('pengurus-inti.destroy');
     });
 
     Route::prefix('profil')->name('profil.')->group(function (): void {
