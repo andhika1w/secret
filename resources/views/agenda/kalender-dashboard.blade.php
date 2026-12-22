@@ -45,9 +45,6 @@
         <div class="flex flex-col gap-3 border-b border-[var(--line)] px-4 py-3.5 sm:px-5 md:flex-row md:items-center md:justify-between">
             <div class="min-w-0">
                 <h2 class="text-sm font-bold text-[var(--ink)] sm:text-base">Kalender Kegiatan</h2>
-                <p class="text-xs text-[var(--ink-muted)]">
-                    Pilih agenda atau tanggal bertitik untuk melihat ruangan, jam, dan anggota yang ditunjuk.
-                </p>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 sm:justify-start">
@@ -239,7 +236,6 @@
             <div class="flex items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-3.5 sm:px-5">
                 <div class="min-w-0">
                     <h2 class="text-sm font-bold text-[var(--ink)] sm:text-base">Agenda Terdekat</h2>
-                    <p class="text-xs text-[var(--ink-muted)]">Jadwal kegiatan &amp; rapat yang akan datang.</p>
                 </div>
                 <span class="font-mono-num shrink-0 rounded-md border border-[#0082FF]/20 bg-[#E6F2FF] px-2 py-0.5 text-xs font-bold text-[#0060BF]">
                     {{ $kalenderAgendaTerdekat->count() }}
@@ -249,9 +245,6 @@
             @if ($kalenderAgendaTerdekat->isEmpty())
                 <div class="px-4 py-12 text-center">
                     <p class="text-sm font-semibold text-[var(--ink)]">Belum ada agenda mendatang</p>
-                    <p class="mt-1 text-xs text-[var(--ink-muted)]">
-                        {{ $kalenderBisaKelolaAgenda ? 'Tambahkan rapat atau kegiatan melalui halaman Kalender Agenda.' : 'Jadwal rapat dan kegiatan akan tampil otomatis di sini.' }}
-                    </p>
                 </div>
             @else
                 <div class="divide-y divide-[var(--line)]">

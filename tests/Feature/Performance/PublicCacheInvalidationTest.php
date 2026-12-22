@@ -88,4 +88,51 @@ class PublicCacheInvalidationTest extends TestCase
 
         $this->get('/')->assertOk()->assertSee('Rilis Terjadwal Otomatis');
     }
+
+    public function test_cache_beranda_dan_profil_aman_saat_serializable_classes_nonaktif(): void
+    {
+        $divisi = Divisi::query()->create(['kode' => 'PUBLIKA', 'nama' => 'Publika', 'aktif' => true]);
+        $ketua = User::factory()->create(['name' => 'Ketua Uji Cache', 'peran' => Peran::Ketua]);
+        User::factory()->create([
+            'name' => 'Anggota Uji Cache',
+            'peran' => Peran::Anggota,
+            'divisi_id' => $divisi->id,
+        ]);
+        Program::query()->create([
+            'divisi_id' => $divisi->id,
+            'judul' => 'Program Serialisasi Aman',
+            'slug' => 'program-serialisasi-aman',
+            'kategori' => 'Publikasi',
+            'ringkasan' => 'Uji cache dengan database store.',
+            'periode' => '2026/2027',
+            'status' => 'berjalan',
+            'unggulan' => true,
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+        Pengumuman::query()->create([
+            'dibuat_oleh' => $ketua->id,
+            'nama_pembuat_snapshot' => $ketua->name,
+            'diterbitkan_oleh' => $ketua->id,
+            'nama_penerbit_snapshot' => $ketua->name,
+            'judul' => 'Pengumuman Serialisasi Aman',
+            'isi' => 'Isi pengumuman.',
+            'cakupan' => Pengumuman::CAKUPAN_UMUM,
+            'status' => Pengumuman::STATUS_TERBIT,
+            'dipublikasikan_pada' => now(),
+        ]);
+
+        config([
+            'cache.default' => 'database',
+            'cache.serializable_classes' => false,
+        ]);
+
+        // Kunjungan pertama menyimpan ke cache database (serialize)
+        $this->get('/')->assertOk()->assertSee('Program Serialisasi Aman')->assertSee('Pengumuman Serialisasi Aman');
+        $this->get('/profil-biro')->assertOk()->assertSee('Ketua Uji Cache')->assertSee('Anggota Uji Cache');
+
+        // Kunjungan kedua membaca dari cache database (unserialize dengan allowed_classes => false)
+        $this->get('/')->assertOk()->assertSee('Program Serialisasi Aman')->assertSee('Pengumuman Serialisasi Aman');
+        $this->get('/profil-biro')->assertOk()->assertSee('Ketua Uji Cache')->assertSee('Anggota Uji Cache');
+    }
 }

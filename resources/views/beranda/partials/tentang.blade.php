@@ -12,7 +12,7 @@
         accent-word="Tentang"
         title="Biro TI"
         heading-id="judul-tentang"
-        description="Biro Teknologi Informasi (Biro TI) adalah organisasi mahasiswa tingkat program studi yang berfokus pada pengembangan kompetensi rekayasa perangkat lunak, kaderisasi pengurus, dan pelayanan informasi terbuka."
+        description="{{ $situs['situs_tentang_deskripsi'] }}"
     />
 
     {{-- 4 Kartu Statistik Bergaya Bento Berselang-Seling (khas hmifunsri.com) --}}

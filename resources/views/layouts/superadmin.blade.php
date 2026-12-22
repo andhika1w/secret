@@ -152,21 +152,7 @@
                     </span>
                 </a>
 
-                <a
-                    href="{{ route('konten-publik.index') }}"
-                    @class([
-                        'flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold no-underline transition-colors',
-                        'bg-[#0B1F3A] text-white shadow-2xs' => request()->routeIs('konten-publik.*'),
-                        'text-[var(--ink-muted)] hover:bg-[var(--bg)] hover:text-[var(--ink)]' => ! request()->routeIs('konten-publik.*'),
-                    ])
-                >
-                    <span class="flex min-w-0 items-center gap-2.5">
-                        <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M2 4.25A2.25 2.25 0 0 1 4.25 2h11.5A2.25 2.25 0 0 1 18 4.25v11.5A2.25 2.25 0 0 1 15.75 18H4.25A2.25 2.25 0 0 1 2 15.75V4.25Zm4.03 6.28a.75.75 0 0 0-1.06-1.06L4.97 9.47a.75.75 0 0 0 0 1.06l2 2a.75.75 0 0 0 1.06-1.06l-2-2Zm2.97-1.78a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1-.75-.75Zm0 3.5a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd" />
-                        </svg>
-                        <span class="truncate">Konten Publik</span>
-                    </span>
-                </a>
+                @include('layouts.partials.nav-konten-publik')
 
                 <a
                     href="{{ route('profil.edit') }}"

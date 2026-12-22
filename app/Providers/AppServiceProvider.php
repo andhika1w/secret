@@ -6,13 +6,17 @@ use App\Models\BukuPeriode;
 use App\Models\BukuPeriodeAnggota;
 use App\Models\Divisi;
 use App\Models\Faq;
+use App\Models\GaleriKegiatan;
+use App\Models\PengaturanSistem;
 use App\Models\Pengumuman;
 use App\Models\Persetujuan;
 use App\Models\Program;
 use App\Models\SesiAbsensi;
 use App\Models\Testimoni;
 use App\Models\User;
+use App\Models\VisiMisiPublik;
 use App\Http\Controllers\BerandaController;
+use App\Services\PengaturanSitusService;
 use App\Services\PersetujuanBerjenjangService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
@@ -66,10 +70,17 @@ class AppServiceProvider extends ServiceProvider
             User::class,
             BukuPeriode::class,
             BukuPeriodeAnggota::class,
+            VisiMisiPublik::class,
+            GaleriKegiatan::class,
+            PengaturanSistem::class,
         ] as $modelPublik) {
             $modelPublik::saved($hapusCachePublik);
             $modelPublik::deleted($hapusCachePublik);
         }
+
+        View::composer('layouts.publik', static function ($view): void {
+            $view->with('situs', PengaturanSitusService::semua());
+        });
 
         $hapusCachePengumuman = static function (): void {
             Cache::forget(Pengumuman::CACHE_KEY_JADWAL);

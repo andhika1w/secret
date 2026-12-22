@@ -35,7 +35,7 @@ class LoginTest extends TestCase
             'ketua' => [Peran::Ketua, 'dashboard.ketua', 'RUANG KERJA KETUA'],
             'bhp sekretaris' => [Peran::BhpSekretaris, 'dashboard.bhp', 'Sub-jabatan: Sekretaris'],
             'bhp bendahara' => [Peran::BhpBendahara, 'dashboard.bhp', 'Sub-jabatan: Bendahara'],
-            'ketua divisi' => [Peran::KetuaDivisi, 'dashboard.ketua-divisi', 'Isolasi Per Divisi Aktif'],
+            'ketua divisi' => [Peran::KetuaDivisi, 'dashboard.ketua-divisi', 'Anggota Divisi'],
             'anggota' => [Peran::Anggota, 'dashboard.anggota', 'Portal Anggota'],
         ];
     }

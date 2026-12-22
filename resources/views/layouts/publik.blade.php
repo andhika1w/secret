@@ -33,6 +33,10 @@
 </head>
 @php
     $heroMenyatuNav = trim($__env->yieldContent('hero_bleed')) === '1';
+    $situsAktif = $situs ?? \App\Services\PengaturanSitusService::semua();
+    $igPublik = \App\Services\PengaturanSitusService::urlAman($situsAktif['situs_instagram'] ?? '');
+    $liPublik = \App\Services\PengaturanSitusService::urlAman($situsAktif['situs_linkedin'] ?? '');
+    $ghPublik = \App\Services\PengaturanSitusService::urlAman($situsAktif['situs_github'] ?? '');
 @endphp
 <body
     x-data="{
@@ -79,13 +83,13 @@
                         :class="(scrolled || {{ $heroMenyatuNav ? 'false' : 'true' }} || menuTerbuka) ? 'text-[var(--navy)]' : 'text-white'"
                         class="truncate text-sm font-extrabold leading-tight tracking-tight transition-colors"
                     >
-                        BIRO TI
+                        {{ $situsAktif['situs_nama'] }}
                     </p>
                     <p
                         :class="(scrolled || {{ $heroMenyatuNav ? 'false' : 'true' }} || menuTerbuka) ? 'text-[var(--ink-muted)]' : 'text-sky-100/90'"
                         class="truncate text-[11px] font-medium transition-colors"
                     >
-                        Kuatkan Sinergi, Gerakkan Aksi
+                        {{ $situsAktif['situs_tagline'] }}
                     </p>
                 </div>
             </a>
@@ -296,13 +300,13 @@
                             class="h-10 w-10 shrink-0 object-contain"
                         >
                         <div>
-                            <p class="text-base font-extrabold tracking-tight text-white">BIRO TI</p>
-                            <p class="text-xs text-sky-200/90">Kuatkan Sinergi, Gerakkan Aksi</p>
+                            <p class="text-base font-extrabold tracking-tight text-white">{{ $situsAktif['situs_nama'] }}</p>
+                            <p class="text-xs text-sky-200/90">{{ $situsAktif['situs_tagline'] }}</p>
                         </div>
                     </div>
 
                     <p class="mt-4 max-w-md text-xs leading-relaxed text-slate-300 sm:text-sm">
-                        Organisasi mahasiswa tingkat program studi yang menjadi wadah kolaborasi riset, rekayasa perangkat lunak, kaderisasi, dan keterbukaan informasi bagi mahasiswa informatika.
+                        {{ $situsAktif['situs_footer_deskripsi'] }}
                     </p>
 
                     <div class="mt-5 space-y-3 text-xs">
@@ -314,7 +318,7 @@
                             </span>
                             <div>
                                 <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Alamat Sekretariat</p>
-                                <p class="mt-0.5 text-slate-200">Gedung Fakultas Ilmu Komputer Lt. 2, Ruang Sekretariat Biro TI</p>
+                                <p class="mt-0.5 text-slate-200">{{ $situsAktif['situs_alamat'] }}</p>
                             </div>
                         </div>
 
@@ -327,8 +331,8 @@
                             </span>
                             <div>
                                 <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Surel Resmi</p>
-                                <a href="mailto:sekretariat@biroti.ac.id" class="font-mono-num mt-0.5 inline-block text-slate-200 no-underline transition-colors hover:text-[#FF7A1F]">
-                                    sekretariat@biroti.ac.id
+                                <a href="mailto:{{ $situsAktif['situs_email'] }}" class="font-mono-num mt-0.5 inline-block text-slate-200 no-underline transition-colors hover:text-[#FF7A1F]">
+                                    {{ $situsAktif['situs_email'] }}
                                 </a>
                             </div>
                         </div>
@@ -361,41 +365,47 @@
                     <div>
                         <h2 class="text-xs font-bold uppercase tracking-wider text-sky-300">Kanal Resmi</h2>
                         <div class="mt-3 flex flex-wrap items-center gap-2">
-                            <a
-                                href="https://instagram.com"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="Instagram resmi Biro TI"
-                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-slate-200 transition-colors hover:border-[#FF6600] hover:bg-[#FF6600]/20 hover:text-white"
-                            >
-                                <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <rect x="3" y="3" width="18" height="18" rx="5" />
-                                    <circle cx="12" cy="12" r="4" />
-                                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-                                </svg>
-                            </a>
-                            <a
-                                href="https://linkedin.com"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="LinkedIn resmi Biro TI"
-                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-slate-200 transition-colors hover:border-[#0082FF] hover:bg-[#0082FF]/20 hover:text-white"
-                            >
-                                <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.21 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z" />
-                                </svg>
-                            </a>
-                            <a
-                                href="https://github.com"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="GitHub resmi Biro TI"
-                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-slate-200 transition-colors hover:border-[#38BDF8] hover:bg-[#38BDF8]/20 hover:text-white"
-                            >
-                                <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
-                                    <path fill-rule="evenodd" d="M12 2C6.48 2 2 6.58 2 12.26C2 16.8 4.87 20.65 8.84 22.01C9.34 22.1 9.52 21.79 9.52 21.52C9.52 21.28 9.51 20.47 9.51 19.62C7 20.09 6.35 18.99 6.15 18.42C6.04 18.13 5.55 17.22 5.12 16.98C4.77 16.79 4.27 16.32 5.11 16.31C5.9 16.3 6.46 17.05 6.65 17.36C7.55 18.91 8.99 18.47 9.56 18.2C9.65 17.53 9.91 17.08 10.2 16.82C7.98 16.56 5.66 15.69 5.66 11.78C5.66 10.67 6.05 9.75 6.69 9.04C6.59 8.78 6.24 7.72 6.79 6.3C6.79 6.3 7.63 6.03 9.54 7.35C10.34 7.12 11.19 7.01 12.04 7.01C12.89 7.01 13.74 7.12 14.54 7.35C16.45 6.02 17.29 6.3 17.29 6.3C17.84 7.72 17.49 8.78 17.39 9.04C18.03 9.75 18.42 10.66 18.42 11.78C18.42 15.7 16.09 16.56 13.87 16.82C14.23 17.14 14.55 17.75 14.55 18.71C14.55 20.08 14.54 21.18 14.54 21.52C14.54 21.79 14.72 22.11 15.23 22.01C19.19 20.65 22.06 16.79 22.06 12.26C22.06 6.58 17.56 2 12 2Z" clip-rule="evenodd" />
-                                </svg>
-                            </a>
+                            @if ($igPublik)
+                                <a
+                                    href="{{ $igPublik }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label="Instagram resmi Biro TI"
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-slate-200 transition-colors hover:border-[#FF6600] hover:bg-[#FF6600]/20 hover:text-white"
+                                >
+                                    <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <rect x="3" y="3" width="18" height="18" rx="5" />
+                                        <circle cx="12" cy="12" r="4" />
+                                        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                                    </svg>
+                                </a>
+                            @endif
+                            @if ($liPublik)
+                                <a
+                                    href="{{ $liPublik }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label="LinkedIn resmi Biro TI"
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-slate-200 transition-colors hover:border-[#0082FF] hover:bg-[#0082FF]/20 hover:text-white"
+                                >
+                                    <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.21 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z" />
+                                    </svg>
+                                </a>
+                            @endif
+                            @if ($ghPublik)
+                                <a
+                                    href="{{ $ghPublik }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label="GitHub resmi Biro TI"
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-slate-200 transition-colors hover:border-[#38BDF8] hover:bg-[#38BDF8]/20 hover:text-white"
+                                >
+                                    <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M12 2C6.48 2 2 6.58 2 12.26C2 16.8 4.87 20.65 8.84 22.01C9.34 22.1 9.52 21.79 9.52 21.52C9.52 21.28 9.51 20.47 9.51 19.62C7 20.09 6.35 18.99 6.15 18.42C6.04 18.13 5.55 17.22 5.12 16.98C4.77 16.79 4.27 16.32 5.11 16.31C5.9 16.3 6.46 17.05 6.65 17.36C7.55 18.91 8.99 18.47 9.56 18.2C9.65 17.53 9.91 17.08 10.2 16.82C7.98 16.56 5.66 15.69 5.66 11.78C5.66 10.67 6.05 9.75 6.69 9.04C6.59 8.78 6.24 7.72 6.79 6.3C6.79 6.3 7.63 6.03 9.54 7.35C10.34 7.12 11.19 7.01 12.04 7.01C12.89 7.01 13.74 7.12 14.54 7.35C16.45 6.02 17.29 6.3 17.29 6.3C17.84 7.72 17.49 8.78 17.39 9.04C18.03 9.75 18.42 10.66 18.42 11.78C18.42 15.7 16.09 16.56 13.87 16.82C14.23 17.14 14.55 17.75 14.55 18.71C14.55 20.08 14.54 21.18 14.54 21.52C14.54 21.79 14.72 22.11 15.23 22.01C19.19 20.65 22.06 16.79 22.06 12.26C22.06 6.58 17.56 2 12 2Z" clip-rule="evenodd" />
+                                    </svg>
+                                </a>
+                            @endif
                         </div>
                     </div>
                 </div>

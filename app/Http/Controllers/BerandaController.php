@@ -9,11 +9,14 @@ use App\Http\Requests\StoreSubscriberRequest;
 use App\Models\BukuPeriode;
 use App\Models\Divisi;
 use App\Models\Faq;
+use App\Models\GaleriKegiatan;
 use App\Models\Pengumuman;
 use App\Models\Program;
 use App\Models\Subscriber;
 use App\Models\Testimoni;
 use App\Models\User;
+use App\Models\VisiMisiPublik;
+use App\Services\PengaturanSitusService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,29 +25,58 @@ use Illuminate\View\View;
 
 class BerandaController extends Controller
 {
-    public const CACHE_KEY_BERANDA = 'publik:beranda:v1';
+    public const CACHE_KEY_BERANDA = 'publik:beranda:v2';
 
-    public const CACHE_KEY_PROFIL = 'publik:profil_biro:v1';
+    public const CACHE_KEY_PROFIL = 'publik:profil_biro:v2';
 
     public static function hapusCachePublik(): void
     {
         Cache::forget(self::CACHE_KEY_BERANDA);
         Cache::forget(self::CACHE_KEY_PROFIL);
+        PengaturanSitusService::bersihkanCache();
+        // Bersihkan juga kunci versi lama bila masih tersisa di penyimpanan cache
+        Cache::forget('publik:beranda:v1');
+        Cache::forget('publik:profil_biro:v1');
     }
 
     public function index(): View
     {
         Pengumuman::sinkronkanTerjadwal();
+        $situs = PengaturanSitusService::semua();
 
-        $data = Cache::remember(self::CACHE_KEY_BERANDA, 300, static function (): array {
+        // Simpan hanya array primitif di cache agar kompatibel dengan serializable_classes => false.
+        $raw = Cache::remember(self::CACHE_KEY_BERANDA, 300, static function (): array {
+            $daftarProgram = Program::query()
+                ->with('divisi:id,nama,kode')
+                ->aktif()
+                ->orderByDesc('unggulan')
+                ->orderBy('urutan')
+                ->limit(4)
+                ->get()
+                ->map(static fn (Program $program): array => [
+                    'attrs' => $program->getAttributes(),
+                    'divisi' => $program->divisi?->getAttributes(),
+                ])
+                ->all();
+
+            $visiDb = VisiMisiPublik::query()
+                ->aktif()
+                ->where('jenis', VisiMisiPublik::JENIS_VISI)
+                ->orderBy('urutan')
+                ->orderBy('id')
+                ->pluck('isi')
+                ->all();
+
+            $misiDb = VisiMisiPublik::query()
+                ->aktif()
+                ->where('jenis', VisiMisiPublik::JENIS_MISI)
+                ->orderBy('urutan')
+                ->orderBy('id')
+                ->pluck('isi')
+                ->all();
+
             return [
-                'daftarProgram' => Program::query()
-                    ->with('divisi:id,nama,kode')
-                    ->aktif()
-                    ->orderByDesc('unggulan')
-                    ->orderBy('urutan')
-                    ->limit(4)
-                    ->get(),
+                'daftarProgram' => $daftarProgram,
                 'pengumumanTerbaru' => Pengumuman::query()
                     ->terlihatOleh(null)
                     ->where('status', Pengumuman::STATUS_TERBIT)
@@ -52,17 +84,34 @@ class BerandaController extends Controller
                     ->orderByDesc('dipublikasikan_pada')
                     ->orderByDesc('id')
                     ->limit(4)
-                    ->get(),
+                    ->get()
+                    ->map(static fn (Pengumuman $item): array => $item->getAttributes())
+                    ->all(),
                 'daftarTestimoni' => Testimoni::query()
                     ->aktif()
                     ->orderBy('urutan')
                     ->limit(6)
-                    ->get(),
+                    ->get()
+                    ->map(static fn (Testimoni $item): array => $item->getAttributes())
+                    ->all(),
                 'daftarFaq' => Faq::query()
                     ->aktif()
                     ->orderBy('urutan')
                     ->limit(8)
-                    ->get(),
+                    ->get()
+                    ->map(static fn (Faq $item): array => $item->getAttributes())
+                    ->all(),
+                'daftarGaleri' => GaleriKegiatan::query()
+                    ->aktif()
+                    ->orderBy('urutan')
+                    ->orderByDesc('tanggal_kegiatan')
+                    ->orderByDesc('id')
+                    ->limit(9)
+                    ->get()
+                    ->map(static fn (GaleriKegiatan $item): array => $item->getAttributes())
+                    ->all(),
+                'visi' => $visiDb,
+                'misi' => $misiDb,
                 'statistik' => [
                     'anggota' => User::query()
                         ->where('aktif', true)
@@ -81,20 +130,81 @@ class BerandaController extends Controller
             ];
         });
 
-        return view('beranda.index', $data);
+        $daftarProgram = collect($raw['daftarProgram'])->map(static function (array $entry): Program {
+            $program = (new Program)->newFromBuilder($entry['attrs']);
+            $program->setRelation(
+                'divisi',
+                $entry['divisi'] !== null ? (new Divisi)->newFromBuilder($entry['divisi']) : null,
+            );
+
+            return $program;
+        });
+
+        $defaultVm = PengaturanSitusService::defaultVisiMisi();
+        $pakaiDefaultVm = empty($raw['visi']) && empty($raw['misi']);
+        $statistik = $raw['statistik'];
+
+        foreach (['anggota', 'divisi', 'program', 'pengumuman'] as $statKey) {
+            $override = trim($situs["situs_stat_{$statKey}_override"] ?? '');
+            if ($override !== '' && ctype_digit($override)) {
+                $statistik[$statKey] = (int) $override;
+            }
+        }
+
+        return view('beranda.index', [
+            'daftarProgram' => $daftarProgram,
+            'pengumumanTerbaru' => Pengumuman::hydrate($raw['pengumumanTerbaru']),
+            'daftarTestimoni' => Testimoni::hydrate($raw['daftarTestimoni']),
+            'daftarFaq' => Faq::hydrate($raw['daftarFaq']),
+            'daftarGaleri' => GaleriKegiatan::hydrate($raw['daftarGaleri']),
+            'daftarVisi' => $pakaiDefaultVm ? $defaultVm['visi'] : $raw['visi'],
+            'daftarMisi' => $pakaiDefaultVm ? $defaultVm['misi'] : $raw['misi'],
+            'statistik' => $statistik,
+            'situs' => $situs,
+        ]);
     }
 
     public function profil(Request $request): View
     {
-        $direktoriProfil = Cache::remember(self::CACHE_KEY_PROFIL, 300, function (): array {
-            return $this->dataDirektoriProfil();
+        // Simpan hanya array primitif di cache agar tidak berubah menjadi __PHP_Incomplete_Class.
+        $raw = Cache::remember(self::CACHE_KEY_PROFIL, 300, function (): array {
+            $direktori = $this->dataDirektoriProfil();
+
+            return [
+                'pengurusInti' => $direktori['pengurusInti']
+                    ->map(static fn (User $u): array => $u->getAttributes())
+                    ->all(),
+                'daftarDivisiProfil' => $direktori['daftarDivisiProfil']
+                    ->map(static fn (Divisi $divisi): array => [
+                        'attrs' => $divisi->getAttributes(),
+                        'users' => $divisi->users
+                            ->map(static fn (User $u): array => $u->getAttributes())
+                            ->all(),
+                        'programs' => $divisi->programs
+                            ->map(static fn (Program $p): array => $p->getAttributes())
+                            ->all(),
+                    ])
+                    ->all(),
+                'programInti' => $direktori['programInti']
+                    ->map(static fn (Program $p): array => $p->getAttributes())
+                    ->all(),
+                'daftarBukuAngkatan' => $direktori['daftarBukuAngkatan'],
+            ];
+        });
+
+        $daftarDivisiProfil = collect($raw['daftarDivisiProfil'])->map(static function (array $entry): Divisi {
+            $divisi = (new Divisi)->newFromBuilder($entry['attrs']);
+            $divisi->setRelation('users', User::hydrate($entry['users']));
+            $divisi->setRelation('programs', Program::hydrate($entry['programs']));
+
+            return $divisi;
         });
 
         return view('profil-biro.index', [
-            'pengurusInti' => $direktoriProfil['pengurusInti'],
-            'daftarDivisiProfil' => $direktoriProfil['daftarDivisiProfil'],
-            'programInti' => $direktoriProfil['programInti'],
-            'daftarBukuAngkatan' => $direktoriProfil['daftarBukuAngkatan'],
+            'pengurusInti' => User::hydrate($raw['pengurusInti']),
+            'daftarDivisiProfil' => $daftarDivisiProfil,
+            'programInti' => Program::hydrate($raw['programInti']),
+            'daftarBukuAngkatan' => $raw['daftarBukuAngkatan'],
             'deptAwal' => trim((string) $request->query('dept', 'inti')),
             'tabAwal' => in_array($request->query('tab'), ['anggota', 'program'], true)
                 ? (string) $request->query('tab')

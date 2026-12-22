@@ -14,7 +14,6 @@
                     <h2 id="judul-pengumuman-terbaru" class="text-sm font-bold text-[var(--ink)] sm:text-base">
                         Pengumuman Terbaru
                     </h2>
-                    <p class="text-xs text-[var(--ink-muted)]">Informasi resmi sesuai cakupan peran Anda.</p>
                 </div>
             </div>
 
@@ -35,7 +34,6 @@
                     </svg>
                 </span>
                 <p class="mt-2.5 text-sm font-semibold text-[var(--ink)]">Belum ada pengumuman terbit</p>
-                <p class="mt-1 text-xs text-[var(--ink-muted)]">Publikasi resmi akan otomatis ditampilkan di sini.</p>
             </div>
         @else
             <div class="divide-y divide-[var(--line)]">

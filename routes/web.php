@@ -19,10 +19,13 @@ use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KontenPublik\BukuPeriodeController;
 use App\Http\Controllers\KontenPublik\FaqPublikController;
+use App\Http\Controllers\KontenPublik\GaleriKegiatanController;
 use App\Http\Controllers\KontenPublik\KontenPublikController;
+use App\Http\Controllers\KontenPublik\PengaturanSitusController;
 use App\Http\Controllers\KontenPublik\ProgramPublikController;
 use App\Http\Controllers\KontenPublik\SubscriberPublikController;
 use App\Http\Controllers\KontenPublik\TestimoniPublikController;
+use App\Http\Controllers\KontenPublik\VisiMisiController;
 use App\Http\Controllers\Pengumuman\KelolaPengumumanController;
 use App\Http\Controllers\Pengumuman\PengumumanController;
 use App\Http\Controllers\Pengumuman\PengumumanPublikController;
@@ -178,6 +181,20 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/buku/{buku}/anggota', [BukuPeriodeController::class, 'storeAnggota'])->whereNumber('buku')->name('buku.anggota.store');
         Route::put('/buku/{buku}/anggota/{anggota}', [BukuPeriodeController::class, 'updateAnggota'])->whereNumber('buku')->whereNumber('anggota')->name('buku.anggota.update');
         Route::delete('/buku/{buku}/anggota/{anggota}', [BukuPeriodeController::class, 'destroyAnggota'])->whereNumber('buku')->whereNumber('anggota')->name('buku.anggota.destroy');
+
+        Route::get('/pengaturan-situs', [PengaturanSitusController::class, 'edit'])->name('situs.edit');
+        Route::put('/pengaturan-situs', [PengaturanSitusController::class, 'update'])->name('situs.update');
+        Route::delete('/pengaturan-situs/gambar/{slot}', [PengaturanSitusController::class, 'hapusGambar'])->whereIn('slot', ['hero', 'profil'])->name('situs.gambar.destroy');
+
+        Route::get('/visi-misi', [VisiMisiController::class, 'index'])->name('visi-misi.index');
+        Route::post('/visi-misi', [VisiMisiController::class, 'store'])->name('visi-misi.store');
+        Route::put('/visi-misi/{visiMisi}', [VisiMisiController::class, 'update'])->whereNumber('visiMisi')->name('visi-misi.update');
+        Route::delete('/visi-misi/{visiMisi}', [VisiMisiController::class, 'destroy'])->whereNumber('visiMisi')->name('visi-misi.destroy');
+
+        Route::get('/galeri', [GaleriKegiatanController::class, 'index'])->name('galeri.index');
+        Route::post('/galeri', [GaleriKegiatanController::class, 'store'])->name('galeri.store');
+        Route::put('/galeri/{galeri}', [GaleriKegiatanController::class, 'update'])->whereNumber('galeri')->name('galeri.update');
+        Route::delete('/galeri/{galeri}', [GaleriKegiatanController::class, 'destroy'])->whereNumber('galeri')->name('galeri.destroy');
     });
 
     Route::prefix('profil')->name('profil.')->group(function (): void {

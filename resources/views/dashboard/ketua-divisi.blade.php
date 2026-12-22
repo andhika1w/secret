@@ -14,10 +14,6 @@
                     <span class="inline-flex items-center rounded-md bg-[#0082FF]/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-200 ring-1 ring-inset ring-sky-300/30">
                         Divisi {{ strtoupper($user->divisi?->kode ?? 'UMUM') }}
                     </span>
-                    <span class="inline-flex items-center gap-1.5 rounded-md bg-[#FF6600]/25 px-2 py-0.5 text-[11px] font-semibold text-orange-200 ring-1 ring-inset ring-orange-300/30">
-                        <span class="h-1.5 w-1.5 rounded-full bg-[#FF6600]"></span>
-                        Isolasi Per Divisi Aktif
-                    </span>
                 </div>
                 <span class="font-mono-num text-xs font-medium text-sky-200">
                     {{ now()->format('d M Y') }}
@@ -25,13 +21,10 @@
             </div>
 
             <div class="flex flex-col justify-between gap-4 p-5 sm:p-6 lg:flex-row lg:items-center">
-                <div class="min-w-0 space-y-1">
+                <div class="min-w-0">
                     <h1 class="text-xl font-bold tracking-tight text-[var(--ink)] sm:text-2xl">
                         Halo, {{ $user->name }}
                     </h1>
-                    <p class="max-w-2xl text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
-                        {{ $user->divisi?->deskripsi ?? 'Kelola pengajuan program kerja & LPJ, jadwal rapat divisi, serta pantau kehadiran anggota divisi Anda.' }}
-                    </p>
                 </div>
 
                 <div class="flex shrink-0 flex-wrap items-center gap-2">
@@ -74,7 +67,6 @@
                     <span class="text-xs font-semibold text-[#0060BF]" aria-hidden="true">&rarr;</span>
                 </div>
                 <p class="font-mono-num mt-2 text-2xl font-bold text-[var(--ink)] sm:text-3xl">{{ $anggotaDivisi }}</p>
-                <p class="mt-1 truncate text-xs text-[var(--ink-muted)]">Personel divisi {{ $user->divisi?->nama ?? '-' }}</p>
             </a>
 
             <a
@@ -86,7 +78,6 @@
                     <span class="text-xs font-semibold text-[#C2410C]" aria-hidden="true">&rarr;</span>
                 </div>
                 <p class="font-mono-num mt-2 text-2xl font-bold text-[var(--ink)] sm:text-3xl">{{ $agendaMendatangCount ?? 0 }}</p>
-                <p class="mt-1 text-xs text-[var(--ink-muted)]">Jadwal biro &amp; divisi</p>
             </a>
 
             <a
@@ -98,7 +89,6 @@
                     <span class="text-xs font-semibold text-emerald-700" aria-hidden="true">&rarr;</span>
                 </div>
                 <p class="font-mono-num mt-2 text-2xl font-bold text-[var(--ink)] sm:text-3xl">{{ $riwayatHadirCount ?? 0 }}</p>
-                <p class="mt-1 text-xs text-[var(--ink-muted)]">Rekap &amp; presensi divisi</p>
             </a>
 
             <a
@@ -110,7 +100,6 @@
                     <span class="text-xs font-semibold text-[#0060BF]" aria-hidden="true">&rarr;</span>
                 </div>
                 <p class="font-mono-num mt-2 text-2xl font-bold text-[var(--ink)] sm:text-3xl">{{ $pengumumanAktifCount ?? 0 }}</p>
-                <p class="mt-1 text-xs text-[var(--ink-muted)]">Publikasi yang terlihat</p>
             </a>
         </section>
 
@@ -124,7 +113,6 @@
                         <h2 class="text-sm font-bold text-[var(--ink)] sm:text-base">
                             Anggota Divisi {{ $user->divisi?->nama ?? '' }}
                         </h2>
-                        <p class="text-xs text-[var(--ink-muted)]">Hanya menampilkan personel aktif pada divisi Anda.</p>
                     </div>
 
                     <div class="flex items-center gap-2">

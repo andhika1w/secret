@@ -12,6 +12,7 @@
             @include('beranda.partials.tentang')
             @include('beranda.partials.visi-misi')
             @include('beranda.partials.program')
+            @include('beranda.partials.galeri')
             @include('beranda.partials.pengumuman')
         </div>
     </div>
