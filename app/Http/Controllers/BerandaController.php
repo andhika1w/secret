@@ -8,7 +8,6 @@ use App\Enums\Peran;
 use App\Http\Requests\StoreSubscriberRequest;
 use App\Models\BukuPeriode;
 use App\Models\Divisi;
-use App\Models\Faq;
 use App\Models\GaleriKegiatan;
 use App\Models\Pengumuman;
 use App\Models\Program;
@@ -94,13 +93,6 @@ class BerandaController extends Controller
                     ->get()
                     ->map(static fn (Testimoni $item): array => $item->getAttributes())
                     ->all(),
-                'daftarFaq' => Faq::query()
-                    ->aktif()
-                    ->orderBy('urutan')
-                    ->limit(8)
-                    ->get()
-                    ->map(static fn (Faq $item): array => $item->getAttributes())
-                    ->all(),
                 'daftarGaleri' => GaleriKegiatan::query()
                     ->aktif()
                     ->orderBy('urutan')
@@ -155,7 +147,6 @@ class BerandaController extends Controller
             'daftarProgram' => $daftarProgram,
             'pengumumanTerbaru' => Pengumuman::hydrate($raw['pengumumanTerbaru']),
             'daftarTestimoni' => Testimoni::hydrate($raw['daftarTestimoni']),
-            'daftarFaq' => Faq::hydrate($raw['daftarFaq']),
             'daftarGaleri' => GaleriKegiatan::hydrate($raw['daftarGaleri']),
             'daftarVisi' => $pakaiDefaultVm ? $defaultVm['visi'] : $raw['visi'],
             'daftarMisi' => $pakaiDefaultVm ? $defaultVm['misi'] : $raw['misi'],

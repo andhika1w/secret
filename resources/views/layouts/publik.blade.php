@@ -140,15 +140,6 @@
                 >
                     Pengumuman
                 </a>
-                <a
-                    href="{{ route('beranda') }}#faq"
-                    :class="(scrolled || {{ $heroMenyatuNav ? 'false' : 'true' }})
-                        ? 'text-[var(--ink)] hover:bg-[var(--surface-muted)] hover:text-[var(--accent-text)]'
-                        : 'text-white/90 hover:bg-white/10 hover:text-white'"
-                    class="rounded-lg px-3 py-1.5 text-xs font-semibold no-underline transition-colors"
-                >
-                    Pertanyaan Umum
-                </a>
             </nav>
 
             <div class="flex shrink-0 items-center gap-2">
@@ -265,13 +256,6 @@
                     ])
                 >
                     Pengumuman
-                </a>
-                <a
-                    href="{{ route('beranda') }}#faq"
-                    @click="menuTerbuka = false"
-                    class="rounded-lg px-3 py-2 text-xs font-semibold text-[var(--ink-muted)] no-underline transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]"
-                >
-                    Pertanyaan Umum
                 </a>
             </div>
         </nav>
@@ -419,9 +403,6 @@
                         </li>
                         <li>
                             <a href="{{ route('beranda') }}#testimoni" class="no-underline transition-colors hover:text-white">Testimoni Anggota</a>
-                        </li>
-                        <li>
-                            <a href="{{ route('beranda') }}#faq" class="no-underline transition-colors hover:text-white">Pertanyaan Umum</a>
                         </li>
                         <li>
                             <a href="{{ route('login') }}" class="no-underline transition-colors hover:text-white">Masuk Portal Internal</a>
