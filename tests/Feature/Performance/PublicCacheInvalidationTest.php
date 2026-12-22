@@ -129,10 +129,8 @@ class PublicCacheInvalidationTest extends TestCase
 
         // Kunjungan pertama menyimpan ke cache database (serialize)
         $this->get('/')->assertOk()->assertSee('Program Serialisasi Aman')->assertSee('Pengumuman Serialisasi Aman');
-        $this->get('/profil-biro')->assertOk()->assertSee('Ketua Uji Cache')->assertSee('Anggota Uji Cache');
 
         // Kunjungan kedua membaca dari cache database (unserialize dengan allowed_classes => false)
         $this->get('/')->assertOk()->assertSee('Program Serialisasi Aman')->assertSee('Pengumuman Serialisasi Aman');
-        $this->get('/profil-biro')->assertOk()->assertSee('Ketua Uji Cache')->assertSee('Anggota Uji Cache');
     }
 }

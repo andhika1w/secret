@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Services\PengaturanSitusService;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'divisi_id',
@@ -15,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'slug',
     'kategori',
     'ringkasan',
+    'gambar',
+    'tautan',
     'periode',
     'status',
     'unggulan',
@@ -50,6 +54,22 @@ class Program extends Model
             'selesai' => 'Terlaksana',
             default => ucfirst((string) $this->status),
         };
+    }
+
+    public function urlGambar(): ?string
+    {
+        $path = trim((string) ($this->gambar ?? ''));
+
+        if ($path === '' || ! Storage::disk('public')->exists($path)) {
+            return null;
+        }
+
+        return asset('storage/'.ltrim($path, '/'));
+    }
+
+    public function urlTautanAman(): ?string
+    {
+        return PengaturanSitusService::urlAman($this->tautan);
     }
 
     /**

@@ -59,7 +59,7 @@ class LandingPageSeeder extends Seeder
                 'ringkasan' => 'Pendampingan pemanfaatan perangkat digital bagi pelaku usaha lokal dan sekolah mitra sekitar kampus secara berkelanjutan.',
                 'periode' => '2026/2027',
                 'status' => 'terjadwal',
-                'unggulan' => true,
+                'unggulan' => false,
                 'urutan' => 4,
             ],
             [

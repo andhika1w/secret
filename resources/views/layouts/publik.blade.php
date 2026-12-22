@@ -114,15 +114,6 @@
                     Tentang
                 </a>
                 <a
-                    href="{{ route('profil.publik') }}"
-                    :class="(scrolled || {{ $heroMenyatuNav ? 'false' : 'true' }})
-                        ? '{{ request()->routeIs('profil.publik') ? 'bg-[#0082FF]/10 text-[var(--accent-text)]' : 'text-[var(--ink)] hover:bg-[var(--surface-muted)] hover:text-[var(--accent-text)]' }}'
-                        : '{{ request()->routeIs('profil.publik') ? 'bg-white/15 text-white' : 'text-white/90 hover:bg-white/10 hover:text-white' }}'"
-                    class="rounded-lg px-3 py-1.5 text-xs font-semibold no-underline transition-colors"
-                >
-                    Profil
-                </a>
-                <a
                     href="{{ route('program.index') }}"
                     :class="(scrolled || {{ $heroMenyatuNav ? 'false' : 'true' }})
                         ? '{{ request()->routeIs('program.*') ? 'bg-[#0082FF]/10 text-[var(--accent-text)]' : 'text-[var(--ink)] hover:bg-[var(--surface-muted)] hover:text-[var(--accent-text)]' }}'
@@ -225,17 +216,6 @@
                     Tentang
                 </a>
                 <a
-                    href="{{ route('profil.publik') }}"
-                    @click="menuTerbuka = false"
-                    @class([
-                        'rounded-lg px-3 py-2 text-xs font-semibold no-underline transition-colors',
-                        'bg-[#0082FF]/10 text-[var(--accent-text)]' => request()->routeIs('profil.publik'),
-                        'text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]' => ! request()->routeIs('profil.publik'),
-                    ])
-                >
-                    Profil Pengurus
-                </a>
-                <a
                     href="{{ route('program.index') }}"
                     @click="menuTerbuka = false"
                     @class([
@@ -267,10 +247,8 @@
 
     {{-- Footer Resmi Organisasi --}}
     <footer class="mt-12 border-t-4 border-[#0082FF] bg-[#0B1F3A] text-white">
-        <div class="container mx-auto max-w-5xl px-4 pt-8 pb-10 sm:px-6">
-            @yield('footer_newsletter')
-
-            <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-12">
+        <div class="container mx-auto max-w-5xl px-4 py-10 sm:px-6">
+            <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-12">
                 {{-- Kolom 1: Identitas & Kontak --}}
                 <div class="lg:col-span-6">
                     <div class="flex items-center gap-3">
@@ -333,9 +311,6 @@
                             </li>
                             <li>
                                 <a href="{{ route('beranda') }}#tentang" class="no-underline transition-colors hover:text-white">Tentang Kami</a>
-                            </li>
-                            <li>
-                                <a href="{{ route('profil.publik') }}" class="no-underline transition-colors hover:text-white">Profil Pengurus</a>
                             </li>
                             <li>
                                 <a href="{{ route('program.index') }}" class="no-underline transition-colors hover:text-white">Program Kerja</a>

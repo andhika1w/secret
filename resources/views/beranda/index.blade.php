@@ -13,13 +13,10 @@
             @include('beranda.partials.visi-misi')
             @include('beranda.partials.program')
             @include('beranda.partials.galeri')
+            @include('beranda.partials.pengurus-inti')
             @include('beranda.partials.pengumuman')
         </div>
     </div>
 
     @include('beranda.partials.testimoni')
-@endsection
-
-@section('footer_newsletter')
-    @include('beranda.partials.newsletter')
 @endsection

@@ -22,7 +22,7 @@
                 <div>
                     <h1 class="text-xl font-bold tracking-tight text-[var(--navy)] sm:text-2xl">Pengaturan Situs Publik</h1>
                     <p class="mt-1 text-xs text-[var(--ink-muted)] sm:text-sm">
-                        Perubahan langsung diperbarui di halaman Beranda, footer, dan halaman Profil Pengurus.
+                        Perubahan langsung diperbarui di halaman Beranda dan footer situs publik.
                     </p>
                 </div>
 
@@ -43,7 +43,6 @@
                 'hero' => 'Hero & Identitas',
                 'tentang' => 'Tentang & Statistik',
                 'kontak' => 'Kontak & Sosmed',
-                'profil' => 'Hero Halaman Profil',
             ] as $key => $label)
                 <button
                     type="button"
@@ -230,77 +229,6 @@
                     </button>
                 </div>
             </form>
-        </section>
-
-        {{-- 4. HERO HALAMAN PROFIL --}}
-        <section x-show="bagian === 'profil'" @if ($bagianAktif !== 'profil') x-cloak @endif class="overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-5 py-4 sm:px-6">
-                <div>
-                    <h2 class="text-base font-bold text-[var(--navy)]">Hero Halaman Profil Pengurus</h2>
-                    <p class="mt-0.5 text-xs text-[var(--ink-muted)]">Mengatur badge kabinet/periode, judul besar, dan gambar latar pada halaman <code>/profil-biro</code>.</p>
-                </div>
-                <a href="{{ route('profil.publik') }}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-[#0060BF] no-underline hover:underline">
-                    Lihat /profil-biro &#8599;
-                </a>
-            </div>
-
-            <form method="POST" action="{{ route('konten-publik.situs.update') }}" enctype="multipart/form-data" class="space-y-5 p-5 sm:p-6">
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="bagian" value="profil">
-
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div class="sm:col-span-2">
-                        <label for="situs_profil_badge" class="field-label">Badge Kabinet / Periode</label>
-                        <input id="situs_profil_badge" name="situs_profil_badge" type="text" maxlength="100" value="{{ old('situs_profil_badge', $situs['situs_profil_badge']) }}" class="field-input">
-                    </div>
-                    <div>
-                        <label for="situs_profil_judul_aksen" class="field-label">Judul Baris 1 (Oranye)</label>
-                        <input id="situs_profil_judul_aksen" name="situs_profil_judul_aksen" type="text" maxlength="80" value="{{ old('situs_profil_judul_aksen', $situs['situs_profil_judul_aksen']) }}" class="field-input">
-                    </div>
-                    <div>
-                        <label for="situs_profil_judul_utama" class="field-label">Judul Baris 2 (Putih)</label>
-                        <input id="situs_profil_judul_utama" name="situs_profil_judul_utama" type="text" maxlength="80" value="{{ old('situs_profil_judul_utama', $situs['situs_profil_judul_utama']) }}" class="field-input">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label for="situs_profil_deskripsi" class="field-label">Deskripsi Utama</label>
-                        <input id="situs_profil_deskripsi" name="situs_profil_deskripsi" type="text" maxlength="300" value="{{ old('situs_profil_deskripsi', $situs['situs_profil_deskripsi']) }}" class="field-input">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label for="situs_profil_subdeskripsi" class="field-label">Kalimat Sorotan Oranye</label>
-                        <input id="situs_profil_subdeskripsi" name="situs_profil_subdeskripsi" type="text" maxlength="300" value="{{ old('situs_profil_subdeskripsi', $situs['situs_profil_subdeskripsi']) }}" class="field-input">
-                    </div>
-                </div>
-
-                <div class="grid gap-4 border-t border-[var(--line)] pt-5 md:grid-cols-[240px_minmax(0,1fr)] md:items-center">
-                    <div class="overflow-hidden rounded-lg border border-[var(--line)] bg-[#0B1F3A]">
-                        <img src="{{ $profilGambarUrl }}" alt="Pratinjau latar hero halaman profil" class="aspect-[16/9] w-full object-cover">
-                    </div>
-                    <div class="space-y-2">
-                        <label for="profil_gambar" class="field-label">Ganti Gambar Latar Halaman Profil <span class="font-normal text-[var(--ink-muted)]">(JPG/PNG/WEBP, maks. 4 MB)</span></label>
-                        <input id="profil_gambar" name="profil_gambar" type="file" accept="image/jpeg,image/png,image/webp" class="field-input py-1.5 text-xs file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-[#0B1F3A]/8 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[var(--navy)]">
-                        <p class="text-[11px] text-[var(--ink-muted)]">
-                            Status: <strong>{{ $profilGambarKustom ? 'Gambar kustom' : 'Gambar bawaan' }}</strong>.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="flex justify-end border-t border-[var(--line)] pt-4">
-                    <button type="submit" class="inline-flex h-10 cursor-pointer items-center rounded-lg bg-[#0082FF] px-5 text-xs font-semibold text-white hover:bg-[#006AD1]">
-                        Simpan Hero Profil
-                    </button>
-                </div>
-            </form>
-
-            @if ($profilGambarKustom)
-                <form method="POST" action="{{ route('konten-publik.situs.gambar.destroy', 'profil') }}" class="border-t border-[var(--line)] bg-[var(--bg)]/50 px-5 py-3 text-right sm:px-6">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="cursor-pointer text-xs font-semibold text-rose-700 hover:underline">
-                        Kembalikan gambar latar profil ke bawaan
-                    </button>
-                </form>
-            @endif
         </section>
     </div>
 @endsection

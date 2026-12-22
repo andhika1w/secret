@@ -8,6 +8,7 @@ use App\Enums\Peran;
 use App\Models\BukuPeriode;
 use App\Models\Divisi;
 use App\Models\GaleriKegiatan;
+use App\Models\Program;
 use App\Models\User;
 use App\Models\VisiMisiPublik;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,14 +82,6 @@ class PengaturanSitusTest extends TestCase
             ])
             ->assertRedirect(route('konten-publik.situs.edit', ['bagian' => 'kontak']));
 
-        $this->actingAs($ketua)
-            ->put(route('konten-publik.situs.update'), [
-                'bagian' => 'profil',
-                'situs_profil_badge' => 'Kabinet Cakrawala · 2026/2027',
-                'situs_profil_judul_aksen' => 'Sinergi Kami',
-            ])
-            ->assertRedirect(route('konten-publik.situs.edit', ['bagian' => 'profil']));
-
         $this->get('/')
             ->assertOk()
             ->assertSeeText('BIRO TI KUSTOM')
@@ -100,11 +93,6 @@ class PengaturanSitusTest extends TestCase
             ->assertSeeText('Gedung H Lt. 3 Ruang 301')
             ->assertSeeText('halo@biroti.test')
             ->assertSee('https://instagram.com/biroti.test', false);
-
-        $this->get('/profil-biro')
-            ->assertOk()
-            ->assertSeeText('Kabinet Cakrawala')
-            ->assertSeeText('Sinergi Kami');
     }
 
     public function test_crud_visi_misi_tampil_di_beranda(): void
@@ -329,5 +317,71 @@ class PengaturanSitusTest extends TestCase
             $this->assertFalse($penggunaDitolak->bisaKelolaKontenPublik());
             $this->actingAs($penggunaDitolak)->get(route('konten-publik.index'))->assertForbidden();
         }
+    }
+
+    public function test_admin_dapat_mengelola_gambar_judul_dan_keterangan_program_unggulan(): void
+    {
+        Storage::fake('public');
+
+        $ketua = User::factory()->create(['peran' => Peran::Ketua]);
+
+        // Tambah kegiatan unggulan tanpa gambar (dibiarkan kosong dulu)
+        $this->actingAs($ketua)
+            ->post(route('konten-publik.program.store'), [
+                'judul' => 'SEMNASTI',
+                'kategori' => 'Seminar Nasional Teknik Informatika',
+                'ringkasan' => 'Seminar tahunan mahasiswa informatika seputar perkembangan AI.',
+                'periode' => '2026/2027',
+                'status' => 'berjalan',
+                'urutan' => 1,
+                'unggulan' => '1',
+                'aktif' => '1',
+            ])
+            ->assertRedirect(route('konten-publik.index', ['tab' => 'program']));
+
+        $program = Program::query()->where('judul', 'SEMNASTI')->firstOrFail();
+        $this->assertNull($program->gambar);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeText('01')
+            ->assertSeeText('Seminar Nasional Teknik Informatika')
+            ->assertSeeText('SEMNASTI')
+            ->assertSeeText('Dokumentasi belum diunggah');
+
+        // Admin mengubah gambar, judul kegiatan, dan keterangan
+        $this->actingAs($ketua)
+            ->put(route('konten-publik.program.update', $program), [
+                'judul' => 'SEMNASTI 2026',
+                'kategori' => 'Seminar Nasional Teknik Informatika',
+                'ringkasan' => 'Keterangan kegiatan diperbarui lengkap dengan foto dokumentasi.',
+                'tautan' => 'https://semnasti.biroti.test',
+                'gambar' => UploadedFile::fake()->image('semnasti.jpg', 1200, 750),
+                'periode' => '2026/2027',
+                'status' => 'berjalan',
+                'urutan' => 1,
+                'unggulan' => '1',
+                'aktif' => '1',
+            ])
+            ->assertRedirect(route('konten-publik.index', ['tab' => 'program']));
+
+        $program->refresh();
+        $this->assertNotNull($program->gambar);
+        Storage::disk('public')->assertExists($program->gambar);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeText('SEMNASTI 2026')
+            ->assertSeeText('Keterangan kegiatan diperbarui lengkap dengan foto dokumentasi.')
+            ->assertSeeText('Official Website')
+            ->assertSee('https://semnasti.biroti.test', false);
+
+        // Hapus program juga membersihkan berkas gambar
+        $pathLama = $program->gambar;
+        $this->actingAs($ketua)
+            ->delete(route('konten-publik.program.destroy', $program))
+            ->assertRedirect(route('konten-publik.index', ['tab' => 'program']));
+
+        Storage::disk('public')->assertMissing($pathLama);
     }
 }

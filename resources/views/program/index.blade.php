@@ -60,26 +60,43 @@
                 Belum ada program kerja yang sesuai dengan filter saat ini.
             </div>
         @else
-            <section class="mt-6 grid gap-4 sm:grid-cols-2" aria-label="Daftar program kerja">
+            <section class="mt-6 grid gap-5 sm:grid-cols-2" aria-label="Daftar program kerja">
                 @foreach ($daftarProgram as $program)
-                    <x-card tag="article" class="flex flex-col justify-between p-5">
+                    @php
+                        $urlGambarProgram = $program->urlGambar();
+                        $urlTautanProgram = $program->urlTautanAman();
+                    @endphp
+                    <x-card tag="article" class="flex flex-col justify-between overflow-hidden">
                         <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <x-badge variant="biru">{{ $program->kategori }}</x-badge>
-                                @if ($program->divisi)
-                                    <x-badge variant="oranye">{{ $program->divisi->nama }}</x-badge>
-                                @endif
-                                @if ($program->unggulan)
-                                    <x-badge variant="netral">Unggulan</x-badge>
-                                @endif
-                                <span class="font-mono-num text-[11px] text-[var(--ink-muted)]">{{ $program->periode }}</span>
-                            </div>
+                            @if ($urlGambarProgram)
+                                <div class="aspect-[16/10] w-full overflow-hidden border-b border-[var(--line)] bg-[var(--bg)]">
+                                    <img
+                                        src="{{ $urlGambarProgram }}"
+                                        alt="Dokumentasi {{ $program->judul }}"
+                                        loading="lazy"
+                                        class="h-full w-full object-cover"
+                                    >
+                                </div>
+                            @endif
 
-                            <h2 class="mt-2.5 text-base font-bold text-[var(--ink)]">{{ $program->judul }}</h2>
-                            <p class="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">{{ $program->ringkasan }}</p>
+                            <div class="p-5 pb-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <x-badge variant="biru">{{ $program->kategori }}</x-badge>
+                                    @if ($program->divisi)
+                                        <x-badge variant="oranye">{{ $program->divisi->nama }}</x-badge>
+                                    @endif
+                                    @if ($program->unggulan)
+                                        <x-badge variant="netral">Unggulan</x-badge>
+                                    @endif
+                                    <span class="font-mono-num text-[11px] text-[var(--ink-muted)]">{{ $program->periode }}</span>
+                                </div>
+
+                                <h2 class="mt-2.5 text-base font-bold text-[var(--ink)]">{{ $program->judul }}</h2>
+                                <p class="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">{{ $program->ringkasan }}</p>
+                            </div>
                         </div>
 
-                        <div class="mt-4 flex items-center justify-between gap-2 border-t border-[var(--line)] pt-3 text-xs">
+                        <div class="mx-5 mb-5 mt-4 flex items-center justify-between gap-2 border-t border-[var(--line)] pt-3 text-xs">
                             <span @class([
                                 'inline-flex items-center gap-1.5 font-semibold',
                                 'text-emerald-700 dark:text-emerald-400' => $program->status === 'berjalan',
@@ -95,9 +112,15 @@
                                 {{ $program->labelStatus() }}
                             </span>
 
-                            <a href="{{ route('beranda') }}#newsletter" class="font-semibold text-[var(--accent-text)] no-underline hover:underline">
-                                Ikuti Informasi &rarr;
-                            </a>
+                            @if ($urlTautanProgram)
+                                <a href="{{ $urlTautanProgram }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[var(--accent-text)] no-underline hover:underline">
+                                    Official Website &#8599;
+                                </a>
+                            @else
+                                <a href="{{ route('pengumuman.publik.index') }}" class="font-semibold text-[var(--accent-text)] no-underline hover:underline">
+                                    Info Pengumuman &rarr;
+                                </a>
+                            @endif
                         </div>
                     </x-card>
                 @endforeach

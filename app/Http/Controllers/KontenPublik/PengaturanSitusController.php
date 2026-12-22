@@ -29,7 +29,7 @@ class PengaturanSitusController extends Controller
         }
 
         $bagian = (string) $request->query('bagian', 'hero');
-        if (! in_array($bagian, ['hero', 'tentang', 'kontak', 'profil'], true)) {
+        if (! in_array($bagian, ['hero', 'tentang', 'kontak'], true)) {
             $bagian = 'hero';
         }
 
@@ -38,8 +38,6 @@ class PengaturanSitusController extends Controller
             'bagianAktif' => $bagian,
             'heroGambarKustom' => PengaturanSitusService::gambarKustomAda('situs_hero_gambar'),
             'heroGambarUrl' => PengaturanSitusService::urlGambar('situs_hero_gambar'),
-            'profilGambarKustom' => PengaturanSitusService::gambarKustomAda('situs_profil_gambar'),
-            'profilGambarUrl' => PengaturanSitusService::urlGambar('situs_profil_gambar'),
         ]);
     }
 
@@ -52,7 +50,7 @@ class PengaturanSitusController extends Controller
         }
 
         $bagian = (string) $request->input('bagian', 'hero');
-        if (! in_array($bagian, ['hero', 'tentang', 'kontak', 'profil'], true)) {
+        if (! in_array($bagian, ['hero', 'tentang', 'kontak'], true)) {
             $bagian = 'hero';
         }
 
@@ -83,20 +81,11 @@ class PengaturanSitusController extends Controller
             'situs_instagram' => ['nullable', 'url:http,https', 'max:255'],
             'situs_linkedin' => ['nullable', 'url:http,https', 'max:255'],
             'situs_github' => ['nullable', 'url:http,https', 'max:255'],
-
-            // Hero Halaman Profil
-            'situs_profil_badge' => ['nullable', 'string', 'max:100'],
-            'situs_profil_judul_aksen' => ['nullable', 'string', 'max:80'],
-            'situs_profil_judul_utama' => ['nullable', 'string', 'max:80'],
-            'situs_profil_deskripsi' => ['nullable', 'string', 'max:300'],
-            'situs_profil_subdeskripsi' => ['nullable', 'string', 'max:300'],
-            'profil_gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ], [
             'situs_instagram.url' => 'Tautan Instagram harus diawali http:// atau https://.',
             'situs_linkedin.url' => 'Tautan LinkedIn harus diawali http:// atau https://.',
             'situs_github.url' => 'Tautan GitHub harus diawali http:// atau https://.',
             'hero_gambar.max' => 'Ukuran gambar latar beranda maksimal 4 MB.',
-            'profil_gambar.max' => 'Ukuran gambar latar halaman profil maksimal 4 MB.',
             'situs_email.email' => 'Format alamat surel resmi tidak valid.',
         ]);
 
@@ -104,7 +93,7 @@ class PengaturanSitusController extends Controller
         $perubahan = [];
 
         foreach ($kunciTeks as $kunci) {
-            if (in_array($kunci, ['situs_hero_gambar', 'situs_profil_gambar'], true)) {
+            if ($kunci === 'situs_hero_gambar') {
                 continue;
             }
 
@@ -123,16 +112,6 @@ class PengaturanSitusController extends Controller
                 $pathBaru = $request->file('hero_gambar')->store('situs', 'public');
                 $gambarBaru[] = $pathBaru;
                 $perubahan['situs_hero_gambar'] = $pathBaru;
-                if ($pathLama !== '') {
-                    $gambarLamaUntukHapus[] = $pathLama;
-                }
-            }
-
-            if ($request->hasFile('profil_gambar')) {
-                $pathLama = trim((string) PengaturanSistem::nilai('situs_profil_gambar', ''));
-                $pathBaru = $request->file('profil_gambar')->store('situs', 'public');
-                $gambarBaru[] = $pathBaru;
-                $perubahan['situs_profil_gambar'] = $pathBaru;
                 if ($pathLama !== '') {
                     $gambarLamaUntukHapus[] = $pathLama;
                 }

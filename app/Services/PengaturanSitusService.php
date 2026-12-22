@@ -47,20 +47,11 @@ class PengaturanSitusService
         'situs_instagram' => 'https://instagram.com',
         'situs_linkedin' => 'https://linkedin.com',
         'situs_github' => 'https://github.com',
-
-        // Hero Halaman Profil (/profil-biro)
-        'situs_profil_badge' => 'Kabinet Biro TI · 2026/2027',
-        'situs_profil_judul_aksen' => 'Kekuatan Kami',
-        'situs_profil_judul_utama' => 'Ada Pada Tim Kami',
-        'situs_profil_deskripsi' => 'Kami persembahkan jajaran pengurus Biro TI yang berdedikasi!',
-        'situs_profil_subdeskripsi' => 'Bersama, kita kuatkan formasi dan wujudkan aksi nyata!',
-        'situs_profil_gambar' => '',
     ];
 
     /** @var array<string, string> */
     public const SLOT_GAMBAR = [
         'hero' => 'situs_hero_gambar',
-        'profil' => 'situs_profil_gambar',
     ];
 
     /**

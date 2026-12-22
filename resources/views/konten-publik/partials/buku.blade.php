@@ -117,19 +117,6 @@
         </div>
 
         <div class="flex shrink-0 flex-wrap items-center gap-2">
-            <a
-                href="{{ route('profil.publik') }}#buku-angkatan"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-xs font-semibold text-[var(--ink)] no-underline transition-colors hover:border-[#0082FF] hover:text-[#0060BF]"
-            >
-                <svg aria-hidden="true" class="h-4 w-4 text-[var(--ink-muted)]" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M10.75 16.82A7.462 7.462 0 0 1 15 15.5c.71 0 1.396.098 2.046.282A.75.75 0 0 0 18 15.06v-11a.75.75 0 0 0-.546-.721A9.006 9.006 0 0 0 15 3a8.963 8.963 0 0 0-4.25 1.065V16.82ZM9.25 4.065A8.963 8.963 0 0 0 5 3c-.85 0-1.673.118-2.454.339A.75.75 0 0 0 2 4.06v11a.75.75 0 0 0 .954.721A7.506 7.506 0 0 1 5 15.5c1.579 0 3.042.487 4.25 1.32V4.065Z" />
-                </svg>
-                <span>Rak Buku Publik</span>
-                <span aria-hidden="true" class="text-[var(--ink-muted)]">&#8599;</span>
-            </a>
-
             <button
                 type="button"
                 @click="tambahBukuTerbuka = ! tambahBukuTerbuka"

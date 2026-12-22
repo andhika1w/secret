@@ -36,11 +36,7 @@ use App\Http\Controllers\Proker\ProkerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
-Route::get('/profil-biro', [BerandaController::class, 'profil'])->name('profil.publik');
 Route::get('/program', [BerandaController::class, 'program'])->name('program.index');
-Route::post('/berlangganan', [BerandaController::class, 'subscribe'])
-    ->middleware('throttle:5,1')
-    ->name('subscribe.store');
 
 Route::prefix('pengumuman-publik')->name('pengumuman.publik.')->group(function (): void {
     Route::get('/', [PengumumanPublikController::class, 'index'])->name('index');
@@ -179,7 +175,7 @@ Route::middleware('auth')->group(function (): void {
 
         Route::get('/pengaturan-situs', [PengaturanSitusController::class, 'edit'])->name('situs.edit');
         Route::put('/pengaturan-situs', [PengaturanSitusController::class, 'update'])->name('situs.update');
-        Route::delete('/pengaturan-situs/gambar/{slot}', [PengaturanSitusController::class, 'hapusGambar'])->whereIn('slot', ['hero', 'profil'])->name('situs.gambar.destroy');
+        Route::delete('/pengaturan-situs/gambar/{slot}', [PengaturanSitusController::class, 'hapusGambar'])->whereIn('slot', ['hero'])->name('situs.gambar.destroy');
 
         Route::get('/visi-misi', [VisiMisiController::class, 'index'])->name('visi-misi.index');
         Route::post('/visi-misi', [VisiMisiController::class, 'store'])->name('visi-misi.store');

@@ -9,9 +9,11 @@ use App\Models\LogAktivitas;
 use App\Models\Program;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class ProgramPublikController extends Controller
 {
@@ -29,6 +31,8 @@ class ProgramPublikController extends Controller
                 'divisi_id' => ['nullable', 'integer', 'exists:divisi,id'],
                 'kategori' => ['required', 'string', 'max:80'],
                 'ringkasan' => ['required', 'string', 'max:1500'],
+                'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+                'tautan' => ['nullable', 'url:http,https', 'max:255'],
                 'periode' => ['required', 'string', 'max:20'],
                 'status' => ['required', 'string', Rule::in(['berjalan', 'terjadwal', 'selesai'])],
                 'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
@@ -36,28 +40,45 @@ class ProgramPublikController extends Controller
                 'aktif' => ['nullable', 'boolean'],
             ],
             [
-                'judul.required' => 'Judul program wajib diisi.',
-                'kategori.required' => 'Kategori program wajib diisi.',
-                'ringkasan.required' => 'Ringkasan program wajib diisi.',
+                'judul.required' => 'Judul kegiatan wajib diisi.',
+                'kategori.required' => 'Kategori kegiatan wajib diisi.',
+                'ringkasan.required' => 'Keterangan kegiatan wajib diisi.',
+                'gambar.image' => 'Berkas gambar harus berupa foto (JPG, PNG, atau WEBP).',
+                'gambar.mimes' => 'Format gambar hanya mendukung JPG, JPEG, PNG, atau WEBP.',
+                'gambar.max' => 'Ukuran gambar maksimal 4 MB.',
+                'tautan.url' => 'Tautan resmi harus diawali http:// atau https://.',
                 'periode.required' => 'Periode program wajib diisi.',
                 'status.in' => 'Status program tidak valid.',
             ],
         );
 
         $judul = trim($validated['judul']);
+        $pathGambar = null;
 
-        $program = Program::query()->create([
-            'divisi_id' => $validated['divisi_id'] ?? null,
-            'judul' => $judul,
-            'slug' => $this->buatSlugUnik($judul),
-            'kategori' => trim($validated['kategori']),
-            'ringkasan' => trim($validated['ringkasan']),
-            'periode' => trim($validated['periode']),
-            'status' => $validated['status'],
-            'urutan' => (int) ($validated['urutan'] ?? 0),
-            'unggulan' => $request->boolean('unggulan'),
-            'aktif' => $request->boolean('aktif', true),
-        ]);
+        if ($request->hasFile('gambar')) {
+            $pathGambar = $request->file('gambar')->store('program-publik', 'public');
+        }
+
+        try {
+            $program = Program::query()->create([
+                'divisi_id' => $validated['divisi_id'] ?? null,
+                'judul' => $judul,
+                'slug' => $this->buatSlugUnik($judul),
+                'kategori' => trim($validated['kategori']),
+                'ringkasan' => trim($validated['ringkasan']),
+                'gambar' => $pathGambar,
+                'tautan' => ! empty($validated['tautan']) ? trim((string) $validated['tautan']) : null,
+                'periode' => trim($validated['periode']),
+                'status' => $validated['status'],
+                'urutan' => (int) ($validated['urutan'] ?? 0),
+                'unggulan' => $request->boolean('unggulan'),
+                'aktif' => $request->boolean('aktif', true),
+            ]);
+        } catch (Throwable $e) {
+            $this->hapusBerkasGambar($pathGambar);
+
+            throw $e;
+        }
 
         LogAktivitas::catat(
             pelaku: $user,
@@ -87,6 +108,9 @@ class ProgramPublikController extends Controller
                 'divisi_id' => ['nullable', 'integer', 'exists:divisi,id'],
                 'kategori' => ['required', 'string', 'max:80'],
                 'ringkasan' => ['required', 'string', 'max:1500'],
+                'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+                'hapus_gambar' => ['nullable', 'boolean'],
+                'tautan' => ['nullable', 'url:http,https', 'max:255'],
                 'periode' => ['required', 'string', 'max:20'],
                 'status' => ['required', 'string', Rule::in(['berjalan', 'terjadwal', 'selesai'])],
                 'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
@@ -94,9 +118,13 @@ class ProgramPublikController extends Controller
                 'aktif' => ['nullable', 'boolean'],
             ],
             [
-                'judul.required' => 'Judul program wajib diisi.',
-                'kategori.required' => 'Kategori program wajib diisi.',
-                'ringkasan.required' => 'Ringkasan program wajib diisi.',
+                'judul.required' => 'Judul kegiatan wajib diisi.',
+                'kategori.required' => 'Kategori kegiatan wajib diisi.',
+                'ringkasan.required' => 'Keterangan kegiatan wajib diisi.',
+                'gambar.image' => 'Berkas gambar harus berupa foto (JPG, PNG, atau WEBP).',
+                'gambar.mimes' => 'Format gambar hanya mendukung JPG, JPEG, PNG, atau WEBP.',
+                'gambar.max' => 'Ukuran gambar maksimal 4 MB.',
+                'tautan.url' => 'Tautan resmi harus diawali http:// atau https://.',
                 'periode.required' => 'Periode program wajib diisi.',
                 'status.in' => 'Status program tidak valid.',
             ],
@@ -107,18 +135,46 @@ class ProgramPublikController extends Controller
             ? $this->buatSlugUnik($judulBaru, $program->id)
             : $program->slug;
 
-        $program->update([
-            'divisi_id' => $validated['divisi_id'] ?? null,
-            'judul' => $judulBaru,
-            'slug' => $slug,
-            'kategori' => trim($validated['kategori']),
-            'ringkasan' => trim($validated['ringkasan']),
-            'periode' => trim($validated['periode']),
-            'status' => $validated['status'],
-            'urutan' => (int) ($validated['urutan'] ?? 0),
-            'unggulan' => $request->boolean('unggulan'),
-            'aktif' => $request->boolean('aktif'),
-        ]);
+        $gambarLama = $program->gambar;
+        $gambarBaru = $gambarLama;
+        $diunggahBaru = false;
+        $hapusGambarLama = false;
+
+        if ($request->hasFile('gambar')) {
+            $gambarBaru = $request->file('gambar')->store('program-publik', 'public');
+            $diunggahBaru = true;
+            $hapusGambarLama = true;
+        } elseif ($request->boolean('hapus_gambar')) {
+            $gambarBaru = null;
+            $hapusGambarLama = true;
+        }
+
+        try {
+            $program->update([
+                'divisi_id' => $validated['divisi_id'] ?? null,
+                'judul' => $judulBaru,
+                'slug' => $slug,
+                'kategori' => trim($validated['kategori']),
+                'ringkasan' => trim($validated['ringkasan']),
+                'gambar' => $gambarBaru,
+                'tautan' => ! empty($validated['tautan']) ? trim((string) $validated['tautan']) : null,
+                'periode' => trim($validated['periode']),
+                'status' => $validated['status'],
+                'urutan' => (int) ($validated['urutan'] ?? 0),
+                'unggulan' => $request->boolean('unggulan'),
+                'aktif' => $request->boolean('aktif'),
+            ]);
+        } catch (Throwable $e) {
+            if ($diunggahBaru) {
+                $this->hapusBerkasGambar($gambarBaru);
+            }
+
+            throw $e;
+        }
+
+        if ($hapusGambarLama && $gambarLama !== $gambarBaru) {
+            $this->hapusBerkasGambar($gambarLama);
+        }
 
         LogAktivitas::catat(
             pelaku: $user,
@@ -143,7 +199,10 @@ class ProgramPublikController extends Controller
         }
 
         $judul = $program->judul;
+        $gambarLama = $program->gambar;
         $program->delete();
+
+        $this->hapusBerkasGambar($gambarLama);
 
         LogAktivitas::catat(
             pelaku: $user,
@@ -175,5 +234,12 @@ class ProgramPublikController extends Controller
         }
 
         return $slug;
+    }
+
+    private function hapusBerkasGambar(?string $path): void
+    {
+        if ($path && str_starts_with($path, 'program-publik/') && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }
