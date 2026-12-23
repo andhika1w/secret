@@ -49,7 +49,7 @@ class BukuPeriodeAnggota extends Model
             return null;
         }
 
-        return asset('storage/'.ltrim($this->foto_profil, '/'));
+        return '/storage/'.ltrim($this->foto_profil, '/');
     }
 
     /**

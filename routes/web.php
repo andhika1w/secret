@@ -23,8 +23,6 @@ use App\Http\Controllers\KontenPublik\KontenPublikController;
 use App\Http\Controllers\KontenPublik\PengaturanSitusController;
 use App\Http\Controllers\KontenPublik\PengurusIntiPublikController;
 use App\Http\Controllers\KontenPublik\ProgramPublikController;
-use App\Http\Controllers\KontenPublik\SubscriberPublikController;
-use App\Http\Controllers\KontenPublik\TestimoniPublikController;
 use App\Http\Controllers\KontenPublik\VisiMisiController;
 use App\Http\Controllers\Pengumuman\KelolaPengumumanController;
 use App\Http\Controllers\Pengumuman\PengumumanController;
@@ -158,19 +156,15 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/program/{program}', [ProgramPublikController::class, 'update'])->whereNumber('program')->name('program.update');
         Route::delete('/program/{program}', [ProgramPublikController::class, 'destroy'])->whereNumber('program')->name('program.destroy');
 
-        Route::post('/testimoni', [TestimoniPublikController::class, 'store'])->name('testimoni.store');
-        Route::put('/testimoni/{testimoni}', [TestimoniPublikController::class, 'update'])->whereNumber('testimoni')->name('testimoni.update');
-        Route::delete('/testimoni/{testimoni}', [TestimoniPublikController::class, 'destroy'])->whereNumber('testimoni')->name('testimoni.destroy');
-
-        Route::patch('/subscriber/{subscriber}/toggle', [SubscriberPublikController::class, 'toggle'])->whereNumber('subscriber')->name('subscriber.toggle');
-        Route::delete('/subscriber/{subscriber}', [SubscriberPublikController::class, 'destroy'])->whereNumber('subscriber')->name('subscriber.destroy');
-        Route::get('/subscriber/ekspor', [SubscriberPublikController::class, 'ekspor'])->name('subscriber.ekspor');
-
+        Route::get('/buku', [BukuPeriodeController::class, 'index'])->name('buku.index');
         Route::post('/buku', [BukuPeriodeController::class, 'store'])->name('buku.store');
         Route::put('/buku/{buku}', [BukuPeriodeController::class, 'update'])->whereNumber('buku')->name('buku.update');
         Route::delete('/buku/{buku}', [BukuPeriodeController::class, 'destroy'])->whereNumber('buku')->name('buku.destroy');
         Route::post('/buku/{buku}/impor-aktif', [BukuPeriodeController::class, 'imporAktif'])->whereNumber('buku')->name('buku.impor-aktif');
+        Route::put('/buku/{buku}/bab', [BukuPeriodeController::class, 'updateBab'])->whereNumber('buku')->name('buku.bab.update');
         Route::post('/buku/{buku}/anggota', [BukuPeriodeController::class, 'storeAnggota'])->whereNumber('buku')->name('buku.anggota.store');
+        Route::post('/buku/{buku}/anggota-massal', [BukuPeriodeController::class, 'storeAnggotaMassal'])->whereNumber('buku')->name('buku.anggota.bulk');
+        Route::patch('/buku/{buku}/anggota/{anggota}/geser', [BukuPeriodeController::class, 'geserAnggota'])->whereNumber('buku')->whereNumber('anggota')->name('buku.anggota.geser');
         Route::put('/buku/{buku}/anggota/{anggota}', [BukuPeriodeController::class, 'updateAnggota'])->whereNumber('buku')->whereNumber('anggota')->name('buku.anggota.update');
         Route::delete('/buku/{buku}/anggota/{anggota}', [BukuPeriodeController::class, 'destroyAnggota'])->whereNumber('buku')->whereNumber('anggota')->name('buku.anggota.destroy');
 

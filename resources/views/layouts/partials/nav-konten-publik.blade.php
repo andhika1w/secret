@@ -2,6 +2,7 @@
     $diKontenPublik = request()->routeIs('konten-publik.*');
     $subItems = [
         ['label' => 'Ringkasan Konten', 'route' => 'konten-publik.index', 'aktif' => request()->routeIs('konten-publik.index')],
+        ['label' => 'Kelola Buku', 'route' => 'konten-publik.buku.index', 'aktif' => request()->routeIs('konten-publik.buku.*')],
         ['label' => 'Pengaturan Situs', 'route' => 'konten-publik.situs.edit', 'aktif' => request()->routeIs('konten-publik.situs.*')],
         ['label' => 'Visi & Misi', 'route' => 'konten-publik.visi-misi.index', 'aktif' => request()->routeIs('konten-publik.visi-misi.*')],
         ['label' => 'Pengurus Inti', 'route' => 'konten-publik.pengurus-inti.index', 'aktif' => request()->routeIs('konten-publik.pengurus-inti.*')],

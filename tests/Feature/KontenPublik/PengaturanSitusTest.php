@@ -8,6 +8,7 @@ use App\Enums\Peran;
 use App\Models\BukuPeriode;
 use App\Models\Divisi;
 use App\Models\GaleriKegiatan;
+use App\Models\Pengumuman;
 use App\Models\PengurusIntiPublik;
 use App\Models\Program;
 use App\Models\User;
@@ -438,5 +439,249 @@ class PengaturanSitusTest extends TestCase
 
         $this->assertDatabaseMissing('pengurus_inti_publik', ['id' => $entri->id]);
         Storage::disk('public')->assertMissing($fotoLama);
+    }
+
+    public function test_pengumuman_publik_menampilkan_ruang_gambar_dan_mendukung_unggah_gambar_sampul(): void
+    {
+        Storage::fake('public');
+
+        $ketua = User::factory()->create(['peran' => Peran::Ketua]);
+
+        $this->actingAs($ketua)
+            ->post(route('pengumuman.store'), [
+                'judul' => 'Rilis Dengan Gambar Sampul',
+                'isi' => 'Pengumuman resmi dengan gambar sampul.',
+                'cakupan' => Pengumuman::CAKUPAN_UMUM,
+                'aksi_simpan' => Pengumuman::STATUS_TERBIT,
+                'gambar' => UploadedFile::fake()->image('pengumuman.jpg', 1200, 675),
+            ])
+            ->assertRedirect();
+
+        $pengumuman = Pengumuman::query()->where('judul', 'Rilis Dengan Gambar Sampul')->firstOrFail();
+        $this->assertNotNull($pengumuman->gambar);
+        Storage::disk('public')->assertExists($pengumuman->gambar);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Rilis Dengan Gambar Sampul')
+            ->assertSee($pengumuman->urlGambar(), false);
+
+        $this->get(route('pengumuman.publik.show', $pengumuman))
+            ->assertOk()
+            ->assertSee($pengumuman->urlGambar(), false);
+
+        $gambarLama = $pengumuman->gambar;
+        $this->actingAs($ketua)
+            ->put(route('pengumuman.update', $pengumuman), [
+                'judul' => 'Rilis Tanpa Gambar',
+                'isi' => 'Gambar dihapus.',
+                'cakupan' => Pengumuman::CAKUPAN_UMUM,
+                'hapus_gambar' => '1',
+            ])
+            ->assertRedirect();
+
+        $pengumuman->refresh();
+        $this->assertNull($pengumuman->gambar);
+        Storage::disk('public')->assertMissing($gambarLama);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Rilis Tanpa Gambar')
+            ->assertSeeText('Gambar belum diunggah');
+    }
+
+    public function test_buku_divisi_tampil_di_bawah_pengurus_inti_berisi_ketua_dan_anggota_divisi(): void
+    {
+        $divRitek = Divisi::factory()->create(['kode' => 'RITEK', 'nama' => 'Ritek', 'aktif' => true]);
+        $divPublika = Divisi::factory()->create(['kode' => 'PUBLIKA', 'nama' => 'Publika', 'aktif' => true]);
+
+        User::factory()->create([
+            'name' => 'Ketua Umum Biro',
+            'peran' => Peran::Ketua,
+            'aktif' => true,
+        ]);
+        User::factory()->create([
+            'name' => 'Kevin Ketua Ritek',
+            'peran' => Peran::KetuaDivisi,
+            'jabatan' => 'Ketua Divisi Ritek',
+            'divisi_id' => $divRitek->id,
+            'aktif' => true,
+        ]);
+        User::factory()->create([
+            'name' => 'Alya Anggota Publika',
+            'peran' => Peran::Anggota,
+            'jabatan' => 'Anggota',
+            'divisi_id' => $divPublika->id,
+            'aktif' => true,
+        ]);
+
+        $response = $this->get('/');
+        $response->assertOk()
+            ->assertSee('id="buku-divisi"', false)
+            ->assertSee('Kevin Ketua Ritek')
+            ->assertSee('Alya Anggota Publika')
+            ->assertSee('Divisi Ritek')
+            ->assertSee('Divisi Publika');
+
+        $html = $response->getContent();
+        $posPengurusInti = strpos($html, 'id="pengurus-inti"');
+        $posBukuDivisi = strpos($html, 'id="buku-divisi"');
+        $this->assertNotFalse($posPengurusInti);
+        $this->assertNotFalse($posBukuDivisi);
+        $this->assertGreaterThan($posPengurusInti, $posBukuDivisi);
+    }
+
+    public function test_kelola_buku_lengkap_tema_sampul_bulk_geser_bab_dan_berjajar_di_beranda(): void
+    {
+        Storage::fake('public');
+
+        $divRitek = Divisi::factory()->create(['kode' => 'RITEK', 'nama' => 'Ritek', 'aktif' => true]);
+        $divPublika = Divisi::factory()->create(['kode' => 'PUBLIKA', 'nama' => 'Publika', 'aktif' => true]);
+
+        $ketua = User::factory()->create(['peran' => Peran::Ketua, 'aktif' => true]);
+        $anggotaBiasa = User::factory()->create(['peran' => Peran::Anggota, 'divisi_id' => $divPublika->id, 'aktif' => true]);
+
+        $akunRitek1 = User::factory()->create([
+            'name' => 'Budi Ritek Satu',
+            'email' => 'budi.rahasia@biro.ac.id',
+            'peran' => Peran::KetuaDivisi,
+            'jabatan' => 'Ketua Divisi Ritek',
+            'divisi_id' => $divRitek->id,
+            'aktif' => true,
+        ]);
+        $akunRitek2 = User::factory()->create([
+            'name' => 'Sari Ritek Dua',
+            'email' => 'sari.rahasia@biro.ac.id',
+            'peran' => Peran::Anggota,
+            'jabatan' => 'Anggota',
+            'divisi_id' => $divRitek->id,
+            'aktif' => true,
+        ]);
+
+        // Anggota biasa ditolak mengakses halaman Kelola Buku
+        $this->actingAs($anggotaBiasa)->get(route('konten-publik.buku.index'))->assertForbidden();
+
+        // Ketua dapat membuka halaman Kelola Buku khusus
+        $this->actingAs($ketua)
+            ->get(route('konten-publik.buku.index'))
+            ->assertOk()
+            ->assertSeeText('Kelola Buku');
+
+        // 1. Buat Buku 1 dengan tema sampul emerald & gambar sampul kustom
+        $this->actingAs($ketua)
+            ->post(route('konten-publik.buku.store'), [
+                'judul' => 'Buku Kabinet Harapan',
+                'periode' => 'KABINET HARAPAN',
+                'subjudul' => 'Harapan Selalu Ada',
+                'tema_sampul' => 'emerald',
+                'gambar_sampul' => UploadedFile::fake()->image('sampul-1.jpg', 764, 1024),
+                'urutan' => 1,
+                'aktif' => '1',
+            ])
+            ->assertRedirect();
+
+        $buku1 = BukuPeriode::query()->where('judul', 'Buku Kabinet Harapan')->firstOrFail();
+        $this->assertSame('emerald', $buku1->tema_sampul);
+        $this->assertNotNull($buku1->gambar_sampul);
+        Storage::disk('public')->assertExists($buku1->gambar_sampul);
+
+        // 2. Buat Buku 2 dengan tema maroon agar tampil berjajar di Beranda
+        $this->actingAs($ketua)
+            ->post(route('konten-publik.buku.store'), [
+                'judul' => 'Buku Kabinet Inovasi',
+                'periode' => 'KABINET INOVASI',
+                'subjudul' => 'Kolaborasi Digital',
+                'tema_sampul' => 'maroon',
+                'urutan' => 2,
+                'aktif' => '1',
+            ])
+            ->assertRedirect();
+
+        $buku2 = BukuPeriode::query()->where('judul', 'Buku Kabinet Inovasi')->firstOrFail();
+        $this->assertSame('maroon', $buku2->tema_sampul);
+
+        // 3. Tambah anggota massal (checklist) ke Buku 1 + tambah 1 anggota divisi lain
+        $this->actingAs($ketua)
+            ->post(route('konten-publik.buku.anggota.bulk', $buku1), [
+                'user_ids' => [$akunRitek1->id, $akunRitek2->id, $anggotaBiasa->id],
+            ])
+            ->assertRedirect(route('konten-publik.buku.index', ['buku' => $buku1->id]));
+
+        $this->assertSame(3, $buku1->anggota()->count());
+
+        // 4. Geser urutan halaman di Divisi Ritek (Sari naik dari halaman 2 ke halaman 1)
+        $entriBudi = $buku1->anggota()->where('user_id', $akunRitek1->id)->firstOrFail();
+        $entriSari = $buku1->anggota()->where('user_id', $akunRitek2->id)->firstOrFail();
+        $this->assertSame(1, $entriBudi->urutan);
+        $this->assertSame(2, $entriSari->urutan);
+
+        $this->actingAs($ketua)
+            ->patch(route('konten-publik.buku.anggota.geser', [$buku1, $entriSari]), [
+                'arah' => 'naik',
+            ])
+            ->assertRedirect(route('konten-publik.buku.index', ['buku' => $buku1->id]));
+
+        $this->assertSame(1, $entriSari->fresh()->urutan);
+        $this->assertSame(2, $entriBudi->fresh()->urutan);
+
+        // 5. Atur pembatas bab: Divisi Ritek urutan 1 dengan judul kustom, Divisi Publika urutan 2 tanpa halaman pembatas
+        $this->actingAs($ketua)
+            ->put(route('konten-publik.buku.bab.update', $buku1), [
+                'bab' => [
+                    [
+                        'kunci' => 'Divisi Ritek',
+                        'urutan' => 1,
+                        'judul_tampil' => 'BAB RISET & REKAYASA',
+                        'deskripsi' => 'Inovasi perangkat lunak dan kecerdasan buatan Biro TI.',
+                        'tampil_pembatas' => '1',
+                    ],
+                    [
+                        'kunci' => 'Divisi Publika',
+                        'urutan' => 2,
+                        'judul_tampil' => 'BAB PUBLIKA',
+                        'deskripsi' => 'Media kreatif.',
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('konten-publik.buku.index', ['buku' => $buku1->id]));
+
+        $payloadBuku1 = $buku1->fresh(['anggota'])->toFlipbookPayload();
+        // Halaman 0: pembatas BAB RISET & REKAYASA, Halaman 1: Sari, Halaman 2: Budi, Halaman 3: anggota Publika (tanpa pembatas bab)
+        $this->assertCount(4, $payloadBuku1['halaman']);
+        $this->assertSame('divider', $payloadBuku1['halaman'][0]['tipe']);
+        $this->assertSame('BAB RISET & REKAYASA', $payloadBuku1['halaman'][0]['judul']);
+        $this->assertSame('member', $payloadBuku1['halaman'][1]['tipe']);
+        $this->assertSame('Sari Ritek Dua', $payloadBuku1['halaman'][1]['nama']);
+        $this->assertSame('member', $payloadBuku1['halaman'][3]['tipe']);
+
+        // Pastikan email anggota tidak bocor ke payload flipbook publik
+        $this->assertArrayNotHasKey('email', $payloadBuku1['halaman'][1]);
+
+        // 6. Beranda menampilkan kedua buku aktif secara berjejer di rak tanpa email anggota
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('bti-shelf-book', false)
+            ->assertSee('KABINET HARAPAN')
+            ->assertSee('KABINET INOVASI')
+            ->assertSee('BAB RISET')
+            ->assertSee('Inovasi perangkat lunak dan kecerdasan buatan Biro TI.')
+            ->assertDontSee('budi.rahasia@biro.ac.id')
+            ->assertDontSee('sari.rahasia@biro.ac.id');
+
+        // 7. Hapus gambar sampul lewat update, lalu hapus buku ke-2
+        $sampulLama = $buku1->gambar_sampul;
+        $this->actingAs($ketua)
+            ->put(route('konten-publik.buku.update', $buku1), [
+                'judul' => 'Buku Kabinet Harapan',
+                'periode' => 'KABINET HARAPAN',
+                'tema_sampul' => 'royal',
+                'hapus_gambar_sampul' => '1',
+                'aktif' => '1',
+            ])
+            ->assertRedirect(route('konten-publik.buku.index', ['buku' => $buku1->id]));
+
+        $this->assertNull($buku1->fresh()->gambar_sampul);
+        $this->assertSame('royal', $buku1->fresh()->tema_sampul);
+        Storage::disk('public')->assertMissing($sampulLama);
     }
 }

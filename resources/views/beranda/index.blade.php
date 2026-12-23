@@ -2,7 +2,7 @@
 
 @section('hero_bleed', '1')
 @section('title', 'Biro TI — Organisasi Mahasiswa Informatika')
-@section('description', 'Halaman resmi Biro TI: profil organisasi mahasiswa informatika, visi misi, program kerja unggulan, pengumuman terbaru, dan testimoni.')
+@section('description', 'Halaman resmi Biro TI: profil organisasi mahasiswa informatika, visi misi, program kerja unggulan, galeri, pengurus inti, dan pengumuman terbaru.')
 
 @section('content')
     @include('beranda.partials.hero')
@@ -14,9 +14,8 @@
             @include('beranda.partials.program')
             @include('beranda.partials.galeri')
             @include('beranda.partials.pengurus-inti')
+            @include('beranda.partials.buku-divisi')
             @include('beranda.partials.pengumuman')
         </div>
     </div>
-
-    @include('beranda.partials.testimoni')
 @endsection

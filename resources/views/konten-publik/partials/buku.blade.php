@@ -64,20 +64,50 @@
 
     $totalEdisi = $daftarBukuPeriode->count();
     $totalEntriAnggota = $daftarBukuPeriode->sum(static fn ($b): int => $b->anggota->count());
+    $daftarTemaSampul = \App\Models\BukuPeriode::TEMA_SAMPUL;
+    $petaWarnaTemaJs = collect($daftarTemaSampul)->mapWithKeys(static fn (array $cfg, string $k): array => [$k => $cfg['bg']])->all();
+    $deskripsiDivisiDefaultMap = collect($daftarDivisi ?? [])->mapWithKeys(static fn ($d): array => [
+        'Divisi '.$d->nama => (string) ($d->deskripsi ?: "Unit kerja fungsional Divisi {$d->nama} Biro TI."),
+    ])->all();
 @endphp
 
 <section
     x-data="{
-        tambahBukuTerbuka: {{ $errors->hasAny(['judul', 'periode']) ? 'true' : 'false' }},
+        tambahBukuTerbuka: {{ $errors->hasAny(['judul', 'periode', 'gambar_sampul']) ? 'true' : 'false' }},
         draftJudul: {{ \Illuminate\Support\Js::from((string) old('judul', '')) }},
         draftPeriode: {{ \Illuminate\Support\Js::from((string) old('periode', '')) }},
-        draftSubjudul: {{ \Illuminate\Support\Js::from((string) old('subjudul', 'Edisi Lengkap Pengurus & Anggota')) }},
+        draftSubjudul: {{ \Illuminate\Support\Js::from((string) old('subjudul', 'Ketua & Anggota Seluruh Divisi')) }},
+        draftTema: {{ \Illuminate\Support\Js::from((string) old('tema_sampul', 'navy')) }},
+        draftPratinjauSampul: null,
+        petaWarnaTema: {{ \Illuminate\Support\Js::from($petaWarnaTemaJs) }},
         bukuTerbuka: {{ (int) $bukuTerbukaId }},
         editBuku: null,
+        pratinjauSampulEdit: null,
+        hapusSampulEdit: false,
         editAnggota: null,
         konfirmasiHapus: null,
         petaAkun: {{ \Illuminate\Support\Js::from($petaAkunJs) }},
         petaHalamanBuku: {{ \Illuminate\Support\Js::from($petaHalamanBukuJs) }},
+        pilihSampulBaru(e) {
+            const file = e.target.files?.[0];
+            if (!file) { this.draftPratinjauSampul = null; return; }
+            const r = new FileReader();
+            r.onload = (ev) => { this.draftPratinjauSampul = ev.target?.result ?? null; };
+            r.readAsDataURL(file);
+        },
+        bukaEditBuku(payload) {
+            this.editBuku = { ...payload };
+            this.pratinjauSampulEdit = null;
+            this.hapusSampulEdit = false;
+        },
+        pilihSampulEdit(e) {
+            const file = e.target.files?.[0];
+            if (!file) { this.pratinjauSampulEdit = null; return; }
+            this.hapusSampulEdit = false;
+            const r = new FileReader();
+            r.onload = (ev) => { this.pratinjauSampulEdit = ev.target?.result ?? null; };
+            r.readAsDataURL(file);
+        },
         get bentrokHalamanEdit() {
             if (!this.editAnggota || this.editAnggota.urutan === '' || this.editAnggota.urutan === null) return null;
             const list = this.petaHalamanBuku[String(this.editAnggota.buku_id)] || [];
@@ -117,6 +147,16 @@
         </div>
 
         <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <a
+                href="{{ route('beranda') }}#buku-divisi"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-xs font-semibold text-[var(--ink)] no-underline transition-colors hover:border-[#0082FF] hover:text-[#0060BF]"
+            >
+                <span>Lihat Buku di Beranda</span>
+                <span aria-hidden="true" class="text-[var(--ink-muted)]">&#8599;</span>
+            </a>
+
             <button
                 type="button"
                 @click="tambahBukuTerbuka = ! tambahBukuTerbuka"
@@ -154,35 +194,43 @@
                 <span class="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--ink-muted)]">Pratinjau Sampul</span>
                 <div
                     aria-hidden="true"
-                    class="relative mt-3 flex h-[168px] w-[122px] flex-col justify-between overflow-hidden rounded-r-md rounded-l-xs border border-[#C8B48A]/45 border-l-[6px] border-l-[#071529] border-r-[3px] border-r-[#E5DFD0] bg-[#102037] p-3 text-left text-white shadow-[4px_8px_18px_-8px_rgba(11,31,58,0.45)]"
+                    :style="'background-color: ' + (petaWarnaTema[draftTema] || '#102037')"
+                    class="relative mt-3 flex h-[168px] w-[122px] flex-col justify-between overflow-hidden rounded-r-md rounded-l-xs border border-[#C8B48A]/45 border-l-[6px] border-l-[#071529] border-r-[3px] border-r-[#E5DFD0] p-3 text-left text-white shadow-[4px_8px_18px_-8px_rgba(11,31,58,0.45)] transition-colors"
                 >
-                    <div class="border-b border-[#C8B48A]/35 pb-1.5">
-                        <span class="block text-[7px] font-bold uppercase tracking-[0.2em] text-[#C8B48A]">Biro TI</span>
-                    </div>
-                    <div class="my-auto py-2">
-                        <p class="font-mono-num line-clamp-2 text-xs font-extrabold leading-tight tracking-tight text-white" x-text="draftPeriode.trim() || '2026/2027'"></p>
-                        <p class="mt-1 line-clamp-2 text-[8px] leading-snug text-slate-300" x-text="draftJudul.trim() || 'Judul Edisi'"></p>
-                    </div>
-                    <p class="line-clamp-2 border-t border-[#C8B48A]/25 pt-1.5 text-[7px] leading-tight text-[#E8D8B5]/85" x-text="draftSubjudul.trim() || 'Edisi Lengkap'"></p>
+                    <template x-if="draftPratinjauSampul">
+                        <img :src="draftPratinjauSampul" alt="" class="absolute inset-0 h-full w-full object-cover">
+                    </template>
+                    <template x-if="!draftPratinjauSampul">
+                        <div class="flex h-full flex-col justify-between">
+                            <div class="border-b border-[#C8B48A]/35 pb-1.5">
+                                <span class="block text-[7px] font-bold uppercase tracking-[0.2em] text-[#C8B48A]">Biro TI</span>
+                            </div>
+                            <div class="my-auto py-2">
+                                <p class="font-mono-num line-clamp-2 text-xs font-extrabold leading-tight tracking-tight text-white" x-text="draftPeriode.trim() || '2026/2027'"></p>
+                                <p class="mt-1 line-clamp-2 text-[8px] leading-snug text-slate-200" x-text="draftJudul.trim() || 'Judul Buku'"></p>
+                            </div>
+                            <p class="line-clamp-2 border-t border-[#C8B48A]/25 pt-1.5 text-[7px] leading-tight text-[#E8D8B5]/85" x-text="draftSubjudul.trim() || 'Edisi Lengkap'"></p>
+                        </div>
+                    </template>
                 </div>
             </div>
 
-            {{-- Formulir Identitas Edisi --}}
-            <form method="POST" action="{{ route('konten-publik.buku.store') }}" class="flex flex-col justify-between gap-4">
+            {{-- Formulir Identitas & Kustomisasi Sampul --}}
+            <form method="POST" action="{{ route('konten-publik.buku.store') }}" enctype="multipart/form-data" class="flex flex-col justify-between gap-4">
                 @csrf
                 <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                     <div class="sm:col-span-2">
-                        <label for="buku_judul" class="field-label">Judul Edisi</label>
-                        <input id="buku_judul" name="judul" type="text" required maxlength="120" x-model="draftJudul" placeholder="Contoh: Kabinet Sinergi 2026/2027" class="field-input">
+                        <label for="buku_judul" class="field-label">Judul Buku</label>
+                        <input id="buku_judul" name="judul" type="text" required maxlength="120" x-model="draftJudul" placeholder="Contoh: Buku Divisi 2026/2027" class="field-input">
                     </div>
 
                     <div>
-                        <label for="buku_periode" class="field-label">Label Periode Sampul</label>
-                        <input id="buku_periode" name="periode" type="text" required maxlength="30" x-model="draftPeriode" placeholder="2026/2027" class="field-input font-mono-num">
+                        <label for="buku_periode" class="field-label">Tulisan Utama Sampul</label>
+                        <input id="buku_periode" name="periode" type="text" required maxlength="30" x-model="draftPeriode" placeholder="KABINET HARAPAN" class="field-input font-mono-num">
                     </div>
 
                     <div>
-                        <label for="buku_urutan" class="field-label">Urutan di Rak</label>
+                        <label for="buku_urutan" class="field-label">Urutan Tampil</label>
                         <input id="buku_urutan" name="urutan" type="number" min="0" max="999" value="{{ old('urutan', 0) }}" class="field-input font-mono-num">
                     </div>
 
@@ -193,7 +241,25 @@
 
                     <div class="sm:col-span-2">
                         <label for="buku_deskripsi" class="field-label">Catatan Sampul Belakang <span class="font-normal text-[var(--ink-muted)]">(Opsional)</span></label>
-                        <input id="buku_deskripsi" name="deskripsi" type="text" maxlength="600" value="{{ old('deskripsi') }}" placeholder="Ringkasan singkat kepengurusan periode ini..." class="field-input">
+                        <input id="buku_deskripsi" name="deskripsi" type="text" maxlength="600" value="{{ old('deskripsi') }}" placeholder="Ringkasan singkat buku ini..." class="field-input">
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <span class="field-label">Tema Warna Sampul</span>
+                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                            @foreach ($daftarTemaSampul as $kodeTema => $infoTema)
+                                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors" :class="draftTema === '{{ $kodeTema }}' ? 'border-[#0082FF] bg-white ring-2 ring-[#0082FF]/20 text-[var(--navy)]' : 'border-[var(--line)] bg-white/70 text-[var(--ink-muted)]'">
+                                    <input type="radio" name="tema_sampul" value="{{ $kodeTema }}" x-model="draftTema" class="sr-only">
+                                    <span class="h-3.5 w-3.5 rounded-full border border-black/15" style="background-color: {{ $infoTema['bg'] }}"></span>
+                                    <span>{{ $infoTema['label'] }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="buku_gambar_sampul" class="field-label">Gambar Sampul Kustom <span class="font-normal text-[var(--ink-muted)]">(Opsional, maks. 4 MB)</span></label>
+                        <input id="buku_gambar_sampul" name="gambar_sampul" type="file" accept="image/jpeg,image/png,image/webp" @change="pilihSampulBaru($event)" class="field-input h-auto bg-white py-1.5 text-xs file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-[#0B1F3A]/10 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[var(--navy)]">
                     </div>
                 </div>
 
@@ -249,14 +315,55 @@
             @foreach ($daftarBukuPeriode as $buku)
                 @php
                     $jumlahAnggota = $buku->anggota->count();
-                    $babCounts = $buku->anggota->groupBy('divisi')->map(static fn ($items): int => $items->count());
+                    $konfigBabBuku = is_array($buku->konfigurasi_bab) ? $buku->konfigurasi_bab : [];
+                    $grupBabTerurut = $buku->anggota
+                        ->groupBy(static fn ($o): string => trim((string) $o->divisi) !== '' ? (string) $o->divisi : 'Divisi Biro TI')
+                        ->sortBy(static function ($items, string $k) use ($konfigBabBuku): string {
+                            $u = isset($konfigBabBuku[$k]['urutan']) ? (int) $konfigBabBuku[$k]['urutan'] : 999;
+                            return str_pad((string) $u, 4, '0', STR_PAD_LEFT).'_'.mb_strtolower($k);
+                        });
+                    $babCounts = $grupBabTerurut->map(static fn ($items): int => $items->count());
                     $jumlahBab = $babCounts->count();
                     $jumlahBerfoto = $buku->anggota->filter(static fn ($orang): bool => $orang->urlFotoProfil() !== null)->count();
+
+                    $anggotaTerurutTabel = collect();
+                    $posisiDalamBab = [];
+                    foreach ($grupBabTerurut as $namaBabLoop => $koleksiBab) {
+                        $koleksiReset = $koleksiBab->values();
+                        $totalDalamBab = $koleksiReset->count();
+                        foreach ($koleksiReset as $idxDalamBab => $itemOrang) {
+                            $anggotaTerurutTabel->push($itemOrang);
+                            $posisiDalamBab[$itemOrang->id] = [
+                                'pertama' => $idxDalamBab === 0,
+                                'terakhir' => $idxDalamBab === ($totalDalamBab - 1),
+                            ];
+                        }
+                    }
+
+                    $daftarBabKonfig = [];
+                    $nomorBabDefault = 1;
+                    foreach ($grupBabTerurut as $kunciBab => $koleksiBab) {
+                        $cfgAda = is_array($konfigBabBuku[$kunciBab] ?? null) ? $konfigBabBuku[$kunciBab] : [];
+                        $daftarBabKonfig[] = [
+                            'kunci' => $kunciBab,
+                            'jumlah' => $koleksiBab->count(),
+                            'urutan' => isset($cfgAda['urutan']) ? (int) $cfgAda['urutan'] : $nomorBabDefault,
+                            'judul_tampil' => (string) ($cfgAda['judul_tampil'] ?? mb_strtoupper($kunciBab)),
+                            'deskripsi' => (string) ($cfgAda['deskripsi'] ?? ($deskripsiDivisiDefaultMap[$kunciBab] ?? ($koleksiBab->first()?->keterangan ?? ''))),
+                            'tampil_pembatas' => array_key_exists('tampil_pembatas', $cfgAda) ? (bool) $cfgAda['tampil_pembatas'] : true,
+                        ];
+                        $nomorBabDefault++;
+                    }
 
                     $userIdsSudahDiBuku = $buku->anggota->pluck('user_id')->filter()->all();
                     $akunBelumMasuk = $daftarAkunPilihan->reject(
                         static fn (\App\Models\User $akun): bool => in_array($akun->id, $userIdsSudahDiBuku, true)
-                    );
+                    )->values();
+
+                    $urlSampulKustom = $buku->urlGambarSampul();
+                    $temaBukuAktif = $buku->temaSampulValid();
+                    $warnaSampulBuku = $daftarTemaSampul[$temaBukuAktif]['bg'] ?? '#102037';
+                    $flipbookPreview = $flipbookPreviewById[$buku->id] ?? $buku->toFlipbookPayload($deskripsiDivisiDefaultMap);
 
                     $payloadEditBuku = [
                         'action' => route('konten-publik.buku.update', $buku),
@@ -264,6 +371,8 @@
                         'periode' => $buku->periode,
                         'subjudul' => $buku->subjudul,
                         'deskripsi' => $buku->deskripsi ?? '',
+                        'tema_sampul' => $temaBukuAktif,
+                        'gambar_sampul_url' => $urlSampulKustom,
                         'urutan' => $buku->urutan,
                         'aktif' => (bool) $buku->aktif,
                     ];
@@ -288,16 +397,21 @@
                     {{-- Baris Ringkasan Edisi Buku --}}
                     <div class="flex flex-col justify-between gap-4 px-5 py-4 sm:px-6 lg:flex-row lg:items-center">
                         <div class="flex min-w-0 items-center gap-4">
-                            {{-- Miniatur Buku Hardcover Navy & Punggung Buku --}}
+                            {{-- Miniatur Buku Hardcover Sesuai Tema / Gambar Sampul --}}
                             <div
                                 aria-hidden="true"
-                                class="flex h-[74px] w-[54px] shrink-0 flex-col items-center justify-between rounded-r-sm rounded-l-[2px] border border-[#C8B48A]/40 border-l-[4px] border-l-[#071529] border-r-[2px] border-r-[#E5DFD0] bg-[#102037] px-1 py-2 text-center text-white shadow-[2px_4px_10px_-4px_rgba(11,31,58,0.4)]"
+                                style="background-color: {{ $warnaSampulBuku }}"
+                                class="relative flex h-[74px] w-[54px] shrink-0 flex-col items-center justify-between overflow-hidden rounded-r-sm rounded-l-[2px] border border-[#C8B48A]/40 border-l-[4px] border-l-[#071529] border-r-[2px] border-r-[#E5DFD0] px-1 py-2 text-center text-white shadow-[2px_4px_10px_-4px_rgba(11,31,58,0.4)]"
                             >
-                                <span class="text-[6px] font-bold uppercase tracking-[0.18em] text-[#C8B48A]">BTI</span>
-                                <span class="font-mono-num line-clamp-2 w-full break-words text-[8px] font-extrabold leading-[1.15] text-white">
-                                    {{ $buku->periode }}
-                                </span>
-                                <span class="h-px w-5 bg-[#C8B48A]/45"></span>
+                                @if ($urlSampulKustom)
+                                    <img src="{{ $urlSampulKustom }}" alt="" class="absolute inset-0 h-full w-full object-cover">
+                                @else
+                                    <span class="text-[6px] font-bold uppercase tracking-[0.18em] text-[#C8B48A]">BTI</span>
+                                    <span class="font-mono-num line-clamp-2 w-full break-words text-[8px] font-extrabold leading-[1.15] text-white">
+                                        {{ $buku->periode }}
+                                    </span>
+                                    <span class="h-px w-5 bg-[#C8B48A]/45"></span>
+                                @endif
                             </div>
 
                             <div class="min-w-0">
@@ -384,11 +498,11 @@
 
                             <button
                                 type="button"
-                                @click="editBuku = {{ \Illuminate\Support\Js::from($payloadEditBuku) }}"
+                                @click="bukaEditBuku({{ \Illuminate\Support\Js::from($payloadEditBuku) }})"
                                 aria-label="Ubah edisi {{ $buku->judul }}"
                                 class="inline-flex h-9 cursor-pointer items-center rounded-lg border border-[var(--line)] bg-white px-3 text-xs font-semibold text-[var(--accent-text)] transition-colors hover:border-[#0082FF] hover:bg-[#0082FF]/5"
                             >
-                                Ubah
+                                Sampul &amp; Info
                             </button>
 
                             <button
@@ -409,6 +523,11 @@
                         @if ((int) $bukuTerbukaId !== $buku->id) x-cloak @endif
                         x-data="{
                             formAnggotaTerbuka: false,
+                            massalTerbuka: false,
+                            babTerbuka: false,
+                            pratinjauTerbuka: false,
+                            cariMassal: '',
+                            terpilihMassal: [],
                             cariAnggota: '',
                             filterBab: '',
                             indeksAnggota: {{ \Illuminate\Support\Js::from($indeksPencarianBuku) }},
@@ -516,15 +635,40 @@
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        @click="pratinjauTerbuka = !pratinjauTerbuka; if (pratinjauTerbuka) { formAnggotaTerbuka = false; massalTerbuka = false; babTerbuka = false; $nextTick(() => $dispatch('segarkan-pratinjau-{{ $buku->id }}')); }"
+                                        class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors"
+                                        :class="pratinjauTerbuka ? 'border-[#0B1F3A] bg-[#0B1F3A] text-white' : 'border-[var(--line)] bg-white text-[var(--navy)] hover:border-[#0B1F3A]'"
+                                    >
+                                        <span>Pratinjau Flipbook</span>
+                                    </button>
+
+                                    @if (count($daftarBabKonfig) > 0)
+                                        <button
+                                            type="button"
+                                            @click="babTerbuka = !babTerbuka; if (babTerbuka) { formAnggotaTerbuka = false; massalTerbuka = false; pratinjauTerbuka = false; }"
+                                            class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors"
+                                            :class="babTerbuka ? 'border-[#0B1F3A] bg-[#0B1F3A] text-white' : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[#0082FF]'"
+                                        >
+                                            <span>Pembatas Bab ({{ count($daftarBabKonfig) }})</span>
+                                        </button>
+                                    @endif
+
                                     @if ($akunBelumMasuk->isNotEmpty())
-                                        <span class="font-mono-num text-[11px] text-[var(--ink-muted)]">
-                                            {{ $akunBelumMasuk->count() }} akun belum masuk
-                                        </span>
+                                        <button
+                                            type="button"
+                                            @click="massalTerbuka = !massalTerbuka; if (massalTerbuka) { formAnggotaTerbuka = false; babTerbuka = false; pratinjauTerbuka = false; }"
+                                            class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors"
+                                            :class="massalTerbuka ? 'border-[#0082FF] bg-[#0082FF] text-white' : 'border-[#0082FF]/35 bg-white text-[#0060BF] hover:border-[#0082FF] hover:bg-[#E6F2FF]/60'"
+                                        >
+                                            <span>+ Checklist Massal ({{ $akunBelumMasuk->count() }})</span>
+                                        </button>
                                     @endif
 
                                     <button
                                         type="button"
-                                        @click="formAnggotaTerbuka = ! formAnggotaTerbuka"
+                                        @click="formAnggotaTerbuka = ! formAnggotaTerbuka; if (formAnggotaTerbuka) { massalTerbuka = false; babTerbuka = false; pratinjauTerbuka = false; }"
                                         :aria-expanded="formAnggotaTerbuka.toString()"
                                         aria-controls="form-anggota-buku-{{ $buku->id }}"
                                         class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 text-xs font-semibold transition-colors"
@@ -533,7 +677,7 @@
                                         <svg aria-hidden="true" class="h-3.5 w-3.5 transition-transform duration-150" :class="formAnggotaTerbuka ? 'rotate-45' : ''" viewBox="0 0 20 20" fill="currentColor">
                                             <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
                                         </svg>
-                                        <span x-text="formAnggotaTerbuka ? 'Tutup Form Anggota' : 'Tambah Anggota ke Buku'">Tambah Anggota ke Buku</span>
+                                        <span x-text="formAnggotaTerbuka ? 'Tutup Form' : '+ 1 Anggota'">+ 1 Anggota</span>
                                     </button>
                                 </div>
                             </div>
@@ -562,6 +706,150 @@
                                 </div>
                             @endif
                         </div>
+
+                        {{-- 1. Panel Pratinjau Flipbook Langsung di Halaman Admin --}}
+                        <div
+                            x-show="pratinjauTerbuka"
+                            x-cloak
+                            x-data="bukuAnggota([{{ \Illuminate\Support\Js::from($flipbookPreview) }}], { inline: true, maxPageHeight: 340 })"
+                            @segarkan-pratinjau-{{ $buku->id }}.window="segarkanPratinjau()"
+                            class="border-b border-[var(--line)] bg-[#0B1F3A] px-4 py-5 text-white sm:px-6"
+                        >
+                            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="rounded bg-[#C8B48A]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#E8D8B5]">Pratinjau Langsung</span>
+                                    <span class="font-mono-num text-xs text-sky-200" x-text="labelHalaman"></span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" @click="halamanSebelumnya()" :disabled="currentPage <= 0" class="h-8 cursor-pointer rounded-lg border border-white/15 bg-white/10 px-3 text-xs font-semibold hover:bg-white/20 disabled:opacity-35">&larr; Sebelumnya</button>
+                                    <button type="button" @click="halamanBerikutnya()" :disabled="currentPage >= totalLeaves - 1" class="h-8 cursor-pointer rounded-lg border border-white/15 bg-white/10 px-3 text-xs font-semibold hover:bg-white/20 disabled:opacity-35">Berikutnya &rarr;</button>
+                                </div>
+                            </div>
+                            <div x-ref="stage" class="bti-reader-stage bti-standalone-stage mx-auto">
+                                <div
+                                    class="bti-stage-viewport"
+                                    :class="{
+                                        'is-cover-front-closed': isFrontCoverClosed,
+                                        'is-cover-back-closed': isBackCoverClosed
+                                    }"
+                                >
+                                    <div x-ref="bookHost"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- 2. Panel Checklist Tambah Banyak Anggota Sekaligus --}}
+                        @if ($akunBelumMasuk->isNotEmpty())
+                            <form
+                                x-show="massalTerbuka"
+                                x-cloak
+                                method="POST"
+                                action="{{ route('konten-publik.buku.anggota.bulk', $buku) }}"
+                                class="border-b border-[var(--line)] bg-white p-5 sm:p-6"
+                            >
+                                @csrf
+                                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
+                                    <div>
+                                        <h4 class="text-xs font-bold uppercase tracking-wider text-[var(--navy)]">Pilih Banyak Anggota Sekaligus</h4>
+                                        <p class="mt-0.5 text-[11px] text-[var(--ink-muted)]">Centang akun yang ingin dimasukkan sekaligus. Urutan halaman tiap divisi dihitung otomatis.</p>
+                                    </div>
+                                    <input
+                                        type="search"
+                                        x-model="cariMassal"
+                                        placeholder="Saring nama atau divisi..."
+                                        class="field-input mt-0 h-8 w-52 text-xs"
+                                    >
+                                </div>
+
+                                <div class="mt-3 grid max-h-64 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                                    @foreach ($akunBelumMasuk as $calon)
+                                        @php
+                                            $labelDivCalon = $calon->peran->isSuperadmin()
+                                                ? 'Pembina & Penasihat'
+                                                : (in_array($calon->peran, [\App\Enums\Peran::Ketua, \App\Enums\Peran::BhpSekretaris, \App\Enums\Peran::BhpBendahara], true) || $calon->divisi === null
+                                                    ? 'Badan Pengurus Harian'
+                                                    : 'Divisi '.$calon->divisi->nama);
+                                            $teksCariCalon = mb_strtolower($calon->name.' '.$calon->labelJabatan().' '.$labelDivCalon);
+                                        @endphp
+                                        <label
+                                            x-show="!cariMassal.trim() || {{ \Illuminate\Support\Js::from($teksCariCalon) }}.includes(cariMassal.trim().toLowerCase())"
+                                            class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--line)] bg-[var(--bg)]/50 p-2.5 text-xs transition-colors hover:border-[#0082FF] hover:bg-white"
+                                        >
+                                            <input type="checkbox" name="user_ids[]" value="{{ $calon->id }}" x-model="terpilihMassal" class="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#0082FF]">
+                                            <span class="min-w-0">
+                                                <span class="block truncate font-bold text-[var(--navy)]">{{ $calon->name }}</span>
+                                                <span class="block truncate text-[11px] text-[var(--ink-muted)]">{{ $calon->labelJabatan() }} &middot; {{ $labelDivCalon }}</span>
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+
+                                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
+                                    <span class="font-mono-num text-xs font-semibold text-[var(--ink-muted)]" x-text="terpilihMassal.length + ' orang dipilih'"></span>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" @click="massalTerbuka = false" class="h-9 cursor-pointer rounded-lg border border-[var(--line)] bg-white px-3.5 text-xs font-semibold text-[var(--ink)]">Batal</button>
+                                        <button type="submit" :disabled="terpilihMassal.length === 0" class="h-9 cursor-pointer rounded-lg bg-[#0082FF] px-4 text-xs font-semibold text-white hover:bg-[#006AD1] disabled:cursor-not-allowed disabled:opacity-45">
+                                            Tambahkan Terpilih ke Buku
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        @endif
+
+                        {{-- 3. Panel Pengaturan Halaman Pembatas Bab / Divisi --}}
+                        @if (count($daftarBabKonfig) > 0)
+                            <form
+                                x-show="babTerbuka"
+                                x-cloak
+                                method="POST"
+                                action="{{ route('konten-publik.buku.bab.update', $buku) }}"
+                                class="border-b border-[var(--line)] bg-white p-5 sm:p-6"
+                            >
+                                @csrf
+                                @method('PUT')
+                                <div class="border-b border-[var(--line)] pb-3">
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-[var(--navy)]">Pengaturan Halaman Pembatas Bab / Divisi</h4>
+                                    <p class="mt-0.5 text-[11px] text-[var(--ink-muted)]">Atur urutan kemunculan bab, judul besar di lembar pembatas, deskripsi bab, atau sembunyikan lembar pembatas.</p>
+                                </div>
+
+                                <div class="mt-4 space-y-3">
+                                    @foreach ($daftarBabKonfig as $idxBab => $babItem)
+                                        <div class="grid gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg)]/45 p-3.5 sm:grid-cols-12 sm:items-center">
+                                            <input type="hidden" name="bab[{{ $idxBab }}][kunci]" value="{{ $babItem['kunci'] }}">
+
+                                            <div class="sm:col-span-2">
+                                                <label class="field-label text-[11px]">Urutan Bab</label>
+                                                <input type="number" name="bab[{{ $idxBab }}][urutan]" min="1" max="999" required value="{{ $babItem['urutan'] }}" class="field-input h-9 bg-white font-mono-num text-xs">
+                                            </div>
+
+                                            <div class="sm:col-span-3">
+                                                <label class="field-label text-[11px]">Judul Bab ({{ $babItem['jumlah'] }} org)</label>
+                                                <input type="text" name="bab[{{ $idxBab }}][judul_tampil]" maxlength="120" value="{{ $babItem['judul_tampil'] }}" class="field-input h-9 bg-white text-xs font-bold uppercase">
+                                            </div>
+
+                                            <div class="sm:col-span-5">
+                                                <label class="field-label text-[11px]">Deskripsi di Halaman Pembatas</label>
+                                                <input type="text" name="bab[{{ $idxBab }}][deskripsi]" maxlength="400" value="{{ $babItem['deskripsi'] }}" class="field-input h-9 bg-white text-xs">
+                                            </div>
+
+                                            <div class="flex items-end pb-1.5 sm:col-span-2">
+                                                <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                                                    <input type="checkbox" name="bab[{{ $idxBab }}][tampil_pembatas]" value="1" @checked($babItem['tampil_pembatas']) class="h-4 w-4 rounded accent-[#0082FF]">
+                                                    <span>Tampilkan</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+
+                                <div class="mt-4 flex justify-end gap-2 border-t border-[var(--line)] pt-3">
+                                    <button type="button" @click="babTerbuka = false" class="h-9 cursor-pointer rounded-lg border border-[var(--line)] bg-white px-3.5 text-xs font-semibold text-[var(--ink)]">Tutup</button>
+                                    <button type="submit" class="h-9 cursor-pointer rounded-lg bg-[#0B1F3A] px-4 text-xs font-semibold text-white hover:bg-[#132E52]">
+                                        Simpan Pengaturan Bab
+                                    </button>
+                                </div>
+                            </form>
+                        @endif
 
                         {{-- Formulir Tambah Anggota ke Buku (Tata Letak Studio Halaman Buku) --}}
                         <form
@@ -817,7 +1105,7 @@
                                 <table class="w-full min-w-[700px] border-collapse text-left text-xs">
                                     <thead>
                                         <tr class="border-b border-[var(--line)] bg-[var(--bg)]/60 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
-                                            <th scope="col" class="w-16 px-4 py-2.5">Hal.</th>
+                                            <th scope="col" class="w-28 px-4 py-2.5">Hal. &amp; Geser</th>
                                             <th scope="col" class="px-3 py-2.5">Anggota</th>
                                             <th scope="col" class="px-3 py-2.5">Bab / Divisi</th>
                                             <th scope="col" class="px-3 py-2.5">Jabatan</th>
@@ -827,8 +1115,9 @@
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-[var(--line)]/75">
-                                        @foreach ($buku->anggota as $orang)
+                                        @foreach ($anggotaTerurutTabel as $orang)
                                             @php
+                                                $posBab = $posisiDalamBab[$orang->id] ?? ['pertama' => true, 'terakhir' => true];
                                                 $punyaFoto = $orang->urlFotoProfil() !== null;
                                                 $kunciCari = mb_strtolower(trim($orang->nama.' '.$orang->jabatan.' '.$orang->divisi.' '.($orang->email ?? '').' '.($orang->angkatan ?? '')));
                                                 $payloadEditAnggota = [
@@ -856,8 +1145,40 @@
                                                 x-show="cocokBaris({{ \Illuminate\Support\Js::from($kunciCari) }}, {{ \Illuminate\Support\Js::from((string) $orang->divisi) }})"
                                                 class="transition-colors hover:bg-[#F4F7FB]"
                                             >
-                                                <td class="font-mono-num px-4 py-3 text-[11px] font-semibold text-[var(--ink-muted)]">
-                                                    #{{ str_pad((string) $orang->urutan, 2, '0', STR_PAD_LEFT) }}
+                                                <td class="px-4 py-3">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <span class="font-mono-num w-7 text-[11px] font-semibold text-[var(--ink-muted)]">
+                                                            #{{ str_pad((string) $orang->urutan, 2, '0', STR_PAD_LEFT) }}
+                                                        </span>
+                                                        <form method="POST" action="{{ route('konten-publik.buku.anggota.geser', [$buku, $orang]) }}">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <input type="hidden" name="arah" value="naik">
+                                                            <button
+                                                                type="submit"
+                                                                @disabled($posBab['pertama'])
+                                                                title="Geser naik di bab ini"
+                                                                aria-label="Geser naik {{ $orang->nama }}"
+                                                                class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-[var(--line)] bg-white text-[11px] font-bold text-[var(--ink)] hover:border-[#0082FF] hover:text-[#0060BF] disabled:cursor-not-allowed disabled:opacity-30"
+                                                            >
+                                                                &uarr;
+                                                            </button>
+                                                        </form>
+                                                        <form method="POST" action="{{ route('konten-publik.buku.anggota.geser', [$buku, $orang]) }}">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <input type="hidden" name="arah" value="turun">
+                                                            <button
+                                                                type="submit"
+                                                                @disabled($posBab['terakhir'])
+                                                                title="Geser turun di bab ini"
+                                                                aria-label="Geser turun {{ $orang->nama }}"
+                                                                class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-[var(--line)] bg-white text-[11px] font-bold text-[var(--ink)] hover:border-[#0082FF] hover:text-[#0060BF] disabled:cursor-not-allowed disabled:opacity-30"
+                                                            >
+                                                                &darr;
+                                                            </button>
+                                                        </form>
+                                                    </div>
                                                 </td>
                                                 <td class="px-3 py-3">
                                                     <div class="flex items-center gap-3">
@@ -977,22 +1298,22 @@
             </div>
 
             <template x-if="editBuku">
-                <form method="POST" :action="editBuku.action">
+                <form method="POST" :action="editBuku.action" enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
-                    <div class="space-y-3.5 p-5 sm:p-6">
+                    <div class="max-h-[76dvh] space-y-3.5 overflow-y-auto p-5 sm:p-6">
                         <div>
-                            <label for="edit-buku-judul" class="field-label">Judul Edisi</label>
+                            <label for="edit-buku-judul" class="field-label">Judul Buku</label>
                             <input id="edit-buku-judul" name="judul" type="text" required maxlength="120" x-model="editBuku.judul" class="field-input">
                         </div>
 
                         <div class="grid gap-3.5 sm:grid-cols-2">
                             <div>
-                                <label for="edit-buku-periode" class="field-label">Label Periode di Sampul</label>
+                                <label for="edit-buku-periode" class="field-label">Tulisan Utama di Sampul</label>
                                 <input id="edit-buku-periode" name="periode" type="text" required maxlength="30" x-model="editBuku.periode" class="field-input font-mono-num">
                             </div>
                             <div>
-                                <label for="edit-buku-urutan" class="field-label">Urutan di Rak</label>
+                                <label for="edit-buku-urutan" class="field-label">Urutan Buku</label>
                                 <input id="edit-buku-urutan" name="urutan" type="number" min="0" max="999" x-model="editBuku.urutan" class="field-input font-mono-num">
                             </div>
                         </div>
@@ -1003,14 +1324,38 @@
                         </div>
 
                         <div>
+                            <span class="field-label">Tema Warna Sampul</span>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                                @foreach ($daftarTemaSampul as $kodeTema => $infoTema)
+                                    <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors" :class="editBuku.tema_sampul === '{{ $kodeTema }}' ? 'border-[#0082FF] bg-[#E6F2FF]/40 text-[var(--navy)]' : 'border-[var(--line)] bg-white text-[var(--ink-muted)]'">
+                                        <input type="radio" name="tema_sampul" value="{{ $kodeTema }}" x-model="editBuku.tema_sampul" class="sr-only">
+                                        <span class="h-3.5 w-3.5 rounded-full border border-black/15" style="background-color: {{ $infoTema['bg'] }}"></span>
+                                        <span>{{ $infoTema['label'] }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl border border-[var(--line)] bg-[var(--bg)]/55 p-3.5">
+                            <label for="edit-buku-sampul" class="field-label">Gambar Sampul Kustom <span class="font-normal text-[var(--ink-muted)]">(Opsional, JPG/PNG/WEBP maks. 4 MB)</span></label>
+                            <input id="edit-buku-sampul" name="gambar_sampul" type="file" accept="image/jpeg,image/png,image/webp" @change="pilihSampulEdit($event)" class="field-input mt-1.5 h-auto bg-white py-1.5 text-xs file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-[#0B1F3A]/10 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[var(--navy)]">
+                            <template x-if="editBuku.gambar_sampul_url">
+                                <label class="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-rose-700">
+                                    <input type="checkbox" name="hapus_gambar_sampul" value="1" x-model="hapusSampulEdit" class="h-3.5 w-3.5 rounded accent-rose-600">
+                                    <span>Hapus gambar sampul kustom (kembali ke sampul tema warna)</span>
+                                </label>
+                            </template>
+                        </div>
+
+                        <div>
                             <label for="edit-buku-deskripsi" class="field-label">Catatan Sampul Belakang <span class="font-normal text-[var(--ink-muted)]">(Opsional)</span></label>
-                            <textarea id="edit-buku-deskripsi" name="deskripsi" rows="3" maxlength="600" x-model="editBuku.deskripsi" class="field-textarea"></textarea>
+                            <textarea id="edit-buku-deskripsi" name="deskripsi" rows="2" maxlength="600" x-model="editBuku.deskripsi" class="field-textarea"></textarea>
                         </div>
 
                         <div>
                             <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--ink)]">
                                 <input type="checkbox" name="aktif" value="1" x-model="editBuku.aktif" class="h-4 w-4 rounded accent-[#0082FF]">
-                                <span>Tampilkan di Halaman Profil Publik</span>
+                                <span>Tampilkan di Beranda Publik</span>
                             </label>
                         </div>
                     </div>

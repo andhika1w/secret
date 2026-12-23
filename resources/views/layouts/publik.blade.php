@@ -21,15 +21,6 @@
         <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     </noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script>
-        (function () {
-            const pref = localStorage.getItem('biro_tema');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const useDark = pref === 'dark' || (pref === null && prefersDark);
-            document.documentElement.classList.toggle('dark', useDark);
-            document.documentElement.classList.toggle('light', !useDark);
-        })();
-    </script>
 </head>
 @php
     $heroMenyatuNav = trim($__env->yieldContent('hero_bleed')) === '1';
@@ -41,14 +32,7 @@
 <body
     x-data="{
         scrolled: false,
-        menuTerbuka: false,
-        gelap: document.documentElement.classList.contains('dark') || (!document.documentElement.classList.contains('light') && window.matchMedia('(prefers-color-scheme: dark)').matches),
-        toggleTema() {
-            this.gelap = !this.gelap;
-            document.documentElement.classList.toggle('dark', this.gelap);
-            document.documentElement.classList.toggle('light', !this.gelap);
-            localStorage.setItem('biro_tema', this.gelap ? 'dark' : 'light');
-        }
+        menuTerbuka: false
     }"
     @scroll.window="scrolled = window.scrollY > 24"
     @keydown.escape.window="menuTerbuka = false"
@@ -134,24 +118,6 @@
             </nav>
 
             <div class="flex shrink-0 items-center gap-2">
-                <button
-                    type="button"
-                    @click="toggleTema()"
-                    :aria-label="gelap ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
-                    :title="gelap ? 'Mode Terang' : 'Mode Gelap'"
-                    :class="(scrolled || {{ $heroMenyatuNav ? 'false' : 'true' }} || menuTerbuka)
-                        ? 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:border-[#0082FF] hover:text-[var(--accent-text)]'
-                        : 'border-white/25 bg-white/10 text-white hover:bg-white/20'"
-                    class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border transition-colors"
-                >
-                    <svg x-show="!gelap" aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M7.455 2.004a.75.75 0 0 1 .26.77 7 7 0 0 0 9.958 7.967.75.75 0 0 1 1.067.853A8.5 8.5 0 1 1 6.647 1.921a.75.75 0 0 1 .808.083Z" clip-rule="evenodd" />
-                    </svg>
-                    <svg x-show="gelap" x-cloak aria-hidden="true" class="h-4 w-4 text-[#FF7A1F]" viewBox="0 0 20 20" fill="currentColor">
-                        <path d="M10 2a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 10 2ZM10 15a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 10 15ZM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM15.657 5.404a.75.75 0 1 0-1.06-1.06l-1.061 1.06a.75.75 0 0 0 1.06 1.06l1.06-1.06ZM6.464 14.596a.75.75 0 1 0-1.06-1.06l-1.06 1.06a.75.75 0 0 0 1.06 1.06l1.06-1.06ZM18 10a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 18 10ZM5 10a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 5 10ZM14.596 15.657a.75.75 0 0 0 1.06-1.06l-1.06-1.061a.75.75 0 1 0-1.06 1.06l1.06 1.06ZM5.404 6.464a.75.75 0 0 0 1.06-1.06l-1.06-1.06a.75.75 0 1 0-1.061 1.06l1.06 1.06Z" />
-                    </svg>
-                </button>
-
                 @auth
                     <a
                         href="{{ route('dashboard') }}"
@@ -375,9 +341,6 @@
                     <ul class="mt-3 space-y-2 text-xs text-slate-200">
                         <li>
                             <a href="{{ route('beranda') }}#visi-misi" class="no-underline transition-colors hover:text-white">Visi &amp; Misi</a>
-                        </li>
-                        <li>
-                            <a href="{{ route('beranda') }}#testimoni" class="no-underline transition-colors hover:text-white">Testimoni Anggota</a>
                         </li>
                         <li>
                             <a href="{{ route('login') }}" class="no-underline transition-colors hover:text-white">Masuk Portal Internal</a>

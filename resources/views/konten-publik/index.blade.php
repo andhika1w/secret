@@ -17,7 +17,7 @@
                         Konten Landing Page
                     </h1>
                     <p class="mt-1 text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
-                        Kelola program publik, edisi buku periode, testimoni anggota, dan daftar pelanggan buletin yang tampil di situs publik Biro TI.
+                        Kelola program publik dan edisi buku periode yang tampil di situs publik Biro TI.
                     </p>
                 </div>
 
@@ -44,8 +44,8 @@
             </div>
         </section>
 
-        {{-- Ringkasan 4 Kartu Metrik --}}
-        <section aria-label="Ringkasan konten publik" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {{-- Ringkasan 2 Kartu Metrik --}}
+        <section aria-label="Ringkasan konten publik" class="grid gap-4 sm:grid-cols-2">
             <a
                 href="{{ route('konten-publik.index', ['tab' => 'program']) }}"
                 @class([
@@ -71,32 +71,6 @@
                 <p class="font-mono-num mt-2 text-2xl font-extrabold text-[var(--navy)]">{{ $ringkasan['buku_total'] }}</p>
                 <p class="mt-1 text-xs text-[var(--ink-muted)]">{{ $ringkasan['buku_aktif'] }} edisi publik</p>
             </a>
-
-            <a
-                href="{{ route('konten-publik.index', ['tab' => 'testimoni']) }}"
-                @class([
-                    'rounded-2xl border bg-white p-4 no-underline shadow-sm transition-all hover:shadow-md',
-                    'border-[#0082FF] ring-2 ring-[#0082FF]/15' => $tabAktif === 'testimoni',
-                    'border-[var(--line)]' => $tabAktif !== 'testimoni',
-                ])
-            >
-                <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">Testimoni</p>
-                <p class="font-mono-num mt-2 text-2xl font-extrabold text-[var(--navy)]">{{ $ringkasan['testimoni_total'] }}</p>
-                <p class="mt-1 text-xs text-[var(--ink-muted)]">{{ $ringkasan['testimoni_aktif'] }} tampil aktif</p>
-            </a>
-
-            <a
-                href="{{ route('konten-publik.index', ['tab' => 'subscriber']) }}"
-                @class([
-                    'rounded-2xl border bg-white p-4 no-underline shadow-sm transition-all hover:shadow-md',
-                    'border-[#0082FF] ring-2 ring-[#0082FF]/15' => $tabAktif === 'subscriber',
-                    'border-[var(--line)]' => $tabAktif !== 'subscriber',
-                ])
-            >
-                <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">Pelanggan Buletin</p>
-                <p class="font-mono-num mt-2 text-2xl font-extrabold text-[var(--navy)]">{{ $ringkasan['subscriber_total'] }}</p>
-                <p class="mt-1 text-xs text-[var(--ink-muted)]">{{ $ringkasan['subscriber_aktif'] }} surel aktif</p>
-            </a>
         </section>
 
         {{-- Navigasi Tab Utama --}}
@@ -105,8 +79,6 @@
                 $daftarTab = [
                     'program' => ['label' => 'Program Publik', 'jumlah' => $ringkasan['program_total']],
                     'buku' => ['label' => 'Buku Periode', 'jumlah' => $ringkasan['buku_total']],
-                    'testimoni' => ['label' => 'Testimoni', 'jumlah' => $ringkasan['testimoni_total']],
-                    'subscriber' => ['label' => 'Pelanggan Buletin', 'jumlah' => $ringkasan['subscriber_total']],
                 ];
             @endphp
 
@@ -134,12 +106,8 @@
         {{-- Konten Tab Aktif --}}
         @if ($tabAktif === 'program')
             @include('konten-publik.partials.program')
-        @elseif ($tabAktif === 'buku')
-            @include('konten-publik.partials.buku')
-        @elseif ($tabAktif === 'testimoni')
-            @include('konten-publik.partials.testimoni')
         @else
-            @include('konten-publik.partials.subscriber')
+            @include('konten-publik.partials.buku')
         @endif
     </div>
 @endsection

@@ -12,7 +12,6 @@ use App\Models\PengurusIntiPublik;
 use App\Models\Persetujuan;
 use App\Models\Program;
 use App\Models\SesiAbsensi;
-use App\Models\Testimoni;
 use App\Models\User;
 use App\Models\VisiMisiPublik;
 use App\Http\Controllers\BerandaController;
@@ -64,7 +63,6 @@ class AppServiceProvider extends ServiceProvider
 
         foreach ([
             Program::class,
-            Testimoni::class,
             Divisi::class,
             User::class,
             BukuPeriode::class,

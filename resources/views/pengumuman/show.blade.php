@@ -225,6 +225,17 @@
                     </div>
 
                     <div>
+                        <label for="gambar_edit" class="field-label">Gambar Sampul (Opsional — JPG, PNG, WEBP maks. 4 MB)</label>
+                        <input id="gambar_edit" name="gambar" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1.5 block w-full text-xs text-[var(--ink-muted)] file:mr-3 file:rounded-lg file:border-0 file:bg-[#0082FF]/10 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#0060BF]">
+                        @if ($pengumuman->gambar)
+                            <label class="mt-2 flex cursor-pointer items-center gap-2 text-xs text-rose-700">
+                                <input type="checkbox" name="hapus_gambar" value="1" class="h-3.5 w-3.5 accent-rose-600">
+                                <span>Hapus gambar sampul saat ini</span>
+                            </label>
+                        @endif
+                    </div>
+
+                    <div>
                         <label for="lampiran_edit" class="field-label">Ganti Lampiran (Opsional)</label>
                         <input id="lampiran_edit" name="lampiran" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" class="mt-1.5 block w-full text-xs text-[var(--ink-muted)]">
                         @if ($pengumuman->path_lampiran)

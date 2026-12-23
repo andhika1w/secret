@@ -223,8 +223,8 @@
             aria-labelledby="modal-title-buat"
             @class([
                 'modal-overlay fixed inset-0 z-50 items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs',
-                'flex' => $errors->hasAny(['judul', 'isi', 'cakupan', 'divisi_id', 'aksi_simpan', 'dijadwalkan_pada', 'lampiran', 'disematkan']),
-                'hidden' => ! $errors->hasAny(['judul', 'isi', 'cakupan', 'divisi_id', 'aksi_simpan', 'dijadwalkan_pada', 'lampiran', 'disematkan']),
+                'flex' => $errors->hasAny(['judul', 'isi', 'cakupan', 'divisi_id', 'aksi_simpan', 'dijadwalkan_pada', 'gambar', 'lampiran', 'disematkan']),
+                'hidden' => ! $errors->hasAny(['judul', 'isi', 'cakupan', 'divisi_id', 'aksi_simpan', 'dijadwalkan_pada', 'gambar', 'lampiran', 'disematkan']),
             ])
         >
             <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-2xl">
@@ -280,6 +280,11 @@
                     <div>
                         <label for="isi_baru" class="field-label">Isi Pengumuman</label>
                         <textarea id="isi_baru" name="isi" rows="5" required class="field-textarea">{{ old('isi') }}</textarea>
+                    </div>
+
+                    <div>
+                        <label for="gambar_baru" class="field-label">Gambar Sampul Pengumuman (Opsional — JPG, PNG, WEBP maks. 4 MB)</label>
+                        <input id="gambar_baru" name="gambar" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1.5 block w-full text-xs text-[var(--ink-muted)] file:mr-3 file:rounded-lg file:border-0 file:bg-[#0082FF]/10 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#0060BF]">
                     </div>
 
                     <div>

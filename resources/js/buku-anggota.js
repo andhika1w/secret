@@ -38,12 +38,32 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
+const TEMA_VALID = new Set(['navy', 'royal', 'emerald', 'maroon', 'charcoal']);
+
+function resolveTemaKelas(buku) {
+    const t = String(buku?.tema_sampul || 'navy').toLowerCase();
+    return `bti-theme-${TEMA_VALID.has(t) ? t : 'navy'}`;
+}
+
 function buildFrontCoverNode(buku) {
     const leaf = document.createElement('div');
     leaf.className = 'stf-page stf-page-cover';
     leaf.setAttribute('data-density', 'hard');
+    const temaKelas = resolveTemaKelas(buku);
+
+    if (buku.gambar_sampul) {
+        leaf.innerHTML = `
+            <div class="bti-page-surface bti-cover-front ${temaKelas}">
+                <img src="${escapeHtml(buku.gambar_sampul)}" alt="Sampul ${escapeHtml(buku.label)}" class="bti-cover-custom-img">
+                <div class="bti-cover-spine-left"></div>
+                <div class="bti-cover-edge-highlight"></div>
+            </div>
+        `;
+        return leaf;
+    }
+
     leaf.innerHTML = `
-        <div class="bti-page-surface bti-cover-front">
+        <div class="bti-page-surface bti-cover-front ${temaKelas}">
             <div class="bti-cover-dots-tr"></div>
             <div class="bti-cover-dots-bl"></div>
             ${GOLD_LINES_SVG}
@@ -64,8 +84,9 @@ function buildBackCoverNode(buku) {
     const leaf = document.createElement('div');
     leaf.className = 'stf-page stf-page-cover';
     leaf.setAttribute('data-density', 'hard');
+    const temaKelas = resolveTemaKelas(buku);
     leaf.innerHTML = `
-        <div class="bti-page-surface bti-cover-back">
+        <div class="bti-page-surface bti-cover-back ${temaKelas}">
             ${GOLD_LINES_SVG}
             <div class="bti-cover-spine-right"></div>
             <div class="bti-cover-edge-highlight"></div>
@@ -116,12 +137,9 @@ function buildInnerPageNode(item, pageNumber, side) {
         ? `<img src="${escapeHtml(item.foto)}" alt="Foto ${escapeHtml(item.nama)}" loading="lazy">`
         : PLACEHOLDER_PHOTO_SVG;
 
-    const subInfo = [
-        item.angkatan ? `Angkatan ${item.angkatan}` : `Periode ${item.periode}`,
-        item.email || '',
-    ]
-        .filter(Boolean)
-        .join(' · ');
+    const subInfo = item.angkatan
+        ? `Angkatan ${item.angkatan}`
+        : `Periode ${item.periode}`;
 
     leaf.innerHTML = `
         <div class="bti-page-surface bti-paper ${gutterClass}">
@@ -180,8 +198,10 @@ function buildEndpaperNode(buku) {
 }
 
 export function registerBukuAnggota(Alpine) {
-    Alpine.data('bukuAnggota', (daftarBuku = []) => ({
+    Alpine.data('bukuAnggota', (daftarBuku = [], opsi = {}) => ({
         daftarBuku,
+        inline: Boolean(opsi?.inline),
+        maxPageHeight: Number(opsi?.maxPageHeight) > 0 ? Number(opsi.maxPageHeight) : 640,
         bukuAktifKunci: daftarBuku[0]?.kunci ?? '',
         modalTerbuka: false,
         currentPage: 0,
@@ -194,6 +214,8 @@ export function registerBukuAnggota(Alpine) {
         _pf: null,
         _resizeObserver: null,
         _resizeTimer: null,
+        _lastStageW: 0,
+        _lastStageH: 0,
         _onKeydown: null,
         _onFullscreenChange: null,
 
@@ -207,6 +229,23 @@ export function registerBukuAnggota(Alpine) {
 
         get isBackCoverClosed() {
             return !this.isPortrait && this.totalLeaves > 1 && this.currentPage >= this.totalLeaves - 1;
+        },
+
+        get isBookOpen() {
+            return this.currentPage > 0 && this.currentPage < this.totalLeaves - 1;
+        },
+
+        get temaSampulKelas() {
+            return resolveTemaKelas(this.bukuAktif);
+        },
+
+        get viewportClasses() {
+            return [
+                this.temaSampulKelas,
+                this.isFrontCoverClosed ? 'is-cover-front-closed' : '',
+                this.isBackCoverClosed ? 'is-cover-back-closed' : '',
+                this.isBookOpen ? 'is-book-open' : '',
+            ].filter(Boolean).join(' ');
         },
 
         get labelHalaman() {
@@ -282,12 +321,28 @@ export function registerBukuAnggota(Alpine) {
         init() {
             if (!this.bukuAktif) return;
 
+            if (this.inline) {
+                this.$nextTick(() => {
+                    requestAnimationFrame(() => {
+                        this.bangunBuku(0);
+                    });
+                });
+            }
+
             if (typeof ResizeObserver !== 'undefined' && this.$refs.stage) {
-                this._resizeObserver = new ResizeObserver(() => {
-                    if (!this.modalTerbuka) return;
+                this._resizeObserver = new ResizeObserver((entries) => {
+                    if (!this.inline && !this.modalTerbuka) return;
+                    const box = entries[0]?.contentRect;
+                    if (box) {
+                        const w = Math.round(box.width);
+                        const h = Math.round(box.height);
+                        if (Math.abs(w - this._lastStageW) < 4 && Math.abs(h - this._lastStageH) < 24) {
+                            return;
+                        }
+                    }
                     clearTimeout(this._resizeTimer);
                     this._resizeTimer = setTimeout(() => {
-                        if (this.modalTerbuka) {
+                        if (this.inline || this.modalTerbuka) {
                             this.bangunBuku(this.currentPage);
                         }
                     }, 120);
@@ -295,12 +350,30 @@ export function registerBukuAnggota(Alpine) {
                 this._resizeObserver.observe(this.$refs.stage);
             }
 
+            this._onFullscreenChange = () => {
+                this.isFullscreen = Boolean(this.$refs.shell && document.fullscreenElement === this.$refs.shell);
+                if (this.inline || this.modalTerbuka) {
+                    clearTimeout(this._resizeTimer);
+                    this._resizeTimer = setTimeout(() => this.bangunBuku(this.currentPage), 80);
+                }
+            };
+            document.addEventListener('fullscreenchange', this._onFullscreenChange);
+
             this._onKeydown = (e) => {
-                if (!this.modalTerbuka) return;
+                const aktifModal = this.modalTerbuka;
+                const fokusDiDalam = this.inline && (this.isFullscreen || this.$el.contains(document.activeElement));
+                if (!aktifModal && !fokusDiDalam) return;
 
                 if (e.key === 'Escape') {
-                    e.preventDefault();
-                    this.tutupBuku();
+                    if (this.tocTerbuka) {
+                        e.preventDefault();
+                        this.tocTerbuka = false;
+                        return;
+                    }
+                    if (aktifModal) {
+                        e.preventDefault();
+                        this.tutupBuku();
+                    }
                     return;
                 }
 
@@ -335,16 +408,26 @@ export function registerBukuAnggota(Alpine) {
             if (this._resizeObserver) this._resizeObserver.disconnect();
             clearTimeout(this._resizeTimer);
             if (this._onKeydown) window.removeEventListener('keydown', this._onKeydown);
+            if (this._onFullscreenChange) document.removeEventListener('fullscreenchange', this._onFullscreenChange);
         },
 
-        bukaBuku(kunci) {
+        bukaBuku(kunci, startIdx = 1) {
             this.bukuAktifKunci = kunci;
             this.zoom = 1;
+            this.tocTerbuka = false;
             this.modalTerbuka = true;
             document.body.classList.add('overflow-hidden');
             this.$nextTick(() => {
                 requestAnimationFrame(() => {
-                    this.bangunBuku(0);
+                    this.bangunBuku(startIdx);
+                });
+            });
+        },
+
+        segarkanPratinjau() {
+            this.$nextTick(() => {
+                requestAnimationFrame(() => {
+                    this.bangunBuku(this.currentPage || 0);
                 });
             });
         },
@@ -389,29 +472,32 @@ export function registerBukuAnggota(Alpine) {
             const stageH = rect.height;
             if (stageW < 100 || stageH < 100) return;
 
+            this._lastStageW = Math.round(stageW);
+            this._lastStageH = Math.round(stageH);
+
             this.hancurkanPageFlip();
             host.innerHTML = '';
 
-            const isNarrow = stageW < 740;
+            const isNarrow = this.inline ? stageW < 450 : stageW < 740;
             this.isPortrait = isNarrow;
 
-            const padX = isNarrow ? 16 : 32;
-            const padY = 24;
-            const availW = Math.max(220, stageW - padX);
-            const availH = Math.max(300, stageH - padY);
+            const padX = isNarrow ? 14 : (this.inline ? 20 : 32);
+            const padY = this.inline ? 20 : 24;
+            const availW = Math.max(200, stageW - padX);
+            const availH = Math.max(260, stageH - padY);
 
             const maxSingleW = isNarrow ? availW : availW / 2;
-            const baseH = Math.min(availH, 640);
+            const baseH = Math.min(availH, this.maxPageHeight);
             let baseW = Math.round(baseH * PAGE_RATIO);
             let finalH = Math.round(baseH);
 
             if (baseW > maxSingleW) {
-                baseW = Math.max(200, Math.floor(maxSingleW));
+                baseW = Math.max(150, Math.floor(maxSingleW));
                 finalH = Math.round(baseW / PAGE_RATIO);
             }
 
-            const pageW = Math.max(200, Math.round(baseW * this.zoom));
-            const pageH = Math.max(268, Math.round(finalH * this.zoom));
+            const pageW = Math.max(150, Math.round(baseW * this.zoom));
+            const pageH = Math.max(201, Math.round(finalH * this.zoom));
 
             const bookRoot = document.createElement('div');
             bookRoot.style.width = `${isNarrow ? pageW : pageW * 2}px`;
@@ -419,13 +505,18 @@ export function registerBukuAnggota(Alpine) {
             host.appendChild(bookRoot);
 
             const leaves = [buildFrontCoverNode(buku)];
-            buku.halaman.forEach((hal, idx) => {
-                const side = idx % 2 === 0 ? 'left' : 'right';
-                leaves.push(buildInnerPageNode(hal, idx + 1, side));
-            });
-
-            if (buku.halaman.length % 2 === 1) {
+            if (buku.halaman.length === 0) {
                 leaves.push(buildEndpaperNode(buku));
+                leaves.push(buildEndpaperNode(buku));
+            } else {
+                buku.halaman.forEach((hal, idx) => {
+                    const side = isNarrow ? 'right' : (idx % 2 === 0 ? 'left' : 'right');
+                    leaves.push(buildInnerPageNode(hal, idx + 1, side));
+                });
+
+                if (buku.halaman.length % 2 === 1) {
+                    leaves.push(buildEndpaperNode(buku));
+                }
             }
             leaves.push(buildBackCoverNode(buku));
 
@@ -439,9 +530,9 @@ export function registerBukuAnggota(Alpine) {
                 width: pageW,
                 height: pageH,
                 size: 'fixed',
-                minWidth: 200,
+                minWidth: 170,
                 maxWidth: 960,
-                minHeight: 268,
+                minHeight: 228,
                 maxHeight: 1280,
                 drawShadow: true,
                 maxShadowOpacity: 0.5,

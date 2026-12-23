@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\Peran;
+use App\Models\BukuPeriode;
 use App\Models\Divisi;
 use App\Models\GaleriKegiatan;
 use App\Models\Pengumuman;
 use App\Models\PengurusIntiPublik;
 use App\Models\Program;
-use App\Models\Testimoni;
 use App\Models\User;
 use App\Models\VisiMisiPublik;
 use App\Services\PengaturanSitusService;
@@ -21,13 +21,16 @@ use Illuminate\View\View;
 
 class BerandaController extends Controller
 {
-    public const CACHE_KEY_BERANDA = 'publik:beranda:v4';
+    public const CACHE_KEY_BERANDA = 'publik:beranda:v7';
 
     public static function hapusCachePublik(): void
     {
         Cache::forget(self::CACHE_KEY_BERANDA);
         PengaturanSitusService::bersihkanCache();
         // Bersihkan juga kunci versi lama bila masih tersisa di penyimpanan cache
+        Cache::forget('publik:beranda:v6');
+        Cache::forget('publik:beranda:v5');
+        Cache::forget('publik:beranda:v4');
         Cache::forget('publik:beranda:v3');
         Cache::forget('publik:profil_biro:v2');
         Cache::forget('publik:beranda:v2');
@@ -41,7 +44,7 @@ class BerandaController extends Controller
         $situs = PengaturanSitusService::semua();
 
         // Simpan hanya array primitif di cache agar kompatibel dengan serializable_classes => false.
-        $raw = Cache::remember(self::CACHE_KEY_BERANDA, 300, static function (): array {
+        $raw = Cache::remember(self::CACHE_KEY_BERANDA, 300, function (): array {
             $daftarProgram = Program::query()
                 ->with('divisi:id,nama,kode')
                 ->aktif()
@@ -82,13 +85,6 @@ class BerandaController extends Controller
                     ->limit(4)
                     ->get()
                     ->map(static fn (Pengumuman $item): array => $item->getAttributes())
-                    ->all(),
-                'daftarTestimoni' => Testimoni::query()
-                    ->aktif()
-                    ->orderBy('urutan')
-                    ->limit(6)
-                    ->get()
-                    ->map(static fn (Testimoni $item): array => $item->getAttributes())
                     ->all(),
                 'daftarGaleri' => GaleriKegiatan::query()
                     ->aktif()
@@ -137,6 +133,7 @@ class BerandaController extends Controller
                         ->all(),
                 'visi' => $visiDb,
                 'misi' => $misiDb,
+                'daftarBukuDivisi' => $this->susunBukuDivisi(),
                 'statistik' => [
                     'anggota' => User::query()
                         ->where('aktif', true)
@@ -179,9 +176,9 @@ class BerandaController extends Controller
         return view('beranda.index', [
             'daftarProgram' => $daftarProgram,
             'pengumumanTerbaru' => Pengumuman::hydrate($raw['pengumumanTerbaru']),
-            'daftarTestimoni' => Testimoni::hydrate($raw['daftarTestimoni']),
             'daftarGaleri' => GaleriKegiatan::hydrate($raw['daftarGaleri']),
             'daftarPengurusInti' => $raw['daftarPengurusInti'] ?? [],
+            'daftarBukuDivisi' => $raw['daftarBukuDivisi'] ?? [],
             'daftarVisi' => $pakaiDefaultVm ? $defaultVm['visi'] : $raw['visi'],
             'daftarMisi' => $pakaiDefaultVm ? $defaultVm['misi'] : $raw['misi'],
             'statistik' => $statistik,
@@ -224,5 +221,114 @@ class BerandaController extends Controller
             'kategoriAktif' => $kategoriAktif,
             'cari' => $cari,
         ]);
+    }
+
+    /**
+     * Menyusun daftar buku interaktif (StPageFlip) berisi ketua dan anggota seluruh divisi.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function susunBukuDivisi(): array
+    {
+        $divisiAktif = Divisi::query()
+            ->where('aktif', true)
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'deskripsi']);
+
+        $deskripsiPerLabel = [];
+        foreach ($divisiAktif as $div) {
+            $deskripsiPerLabel[mb_strtolower('Divisi '.$div->nama)] = $div->deskripsi ?: "Unit kerja fungsional Divisi {$div->nama} Biro TI.";
+            $deskripsiPerLabel[mb_strtolower($div->nama)] = $div->deskripsi ?: "Unit kerja fungsional Divisi {$div->nama} Biro TI.";
+        }
+
+        if (BukuPeriode::query()->aktif()->exists()) {
+            $bukuManual = BukuPeriode::query()
+                ->aktif()
+                ->with('anggota')
+                ->orderBy('urutan')
+                ->orderByDesc('periode')
+                ->orderByDesc('id')
+                ->get();
+
+            return $bukuManual
+                ->map(static fn (BukuPeriode $buku): array => $buku->toFlipbookPayload($deskripsiPerLabel))
+                ->values()
+                ->all();
+        }
+
+        // Fallback otomatis dari ketua & anggota seluruh divisi aktif bila belum ada BukuPeriode aktif.
+        $divisiDenganAnggota = Divisi::query()
+            ->where('aktif', true)
+            ->with([
+                'users' => static function ($query): void {
+                    $query->where('aktif', true)
+                        ->whereIn('peran', [Peran::KetuaDivisi->value, Peran::Anggota->value])
+                        ->orderByRaw("CASE WHEN peran = 'ketua_divisi' THEN 0 ELSE 1 END")
+                        ->orderBy('name')
+                        ->select(['id', 'divisi_id', 'name', 'email', 'peran', 'jabatan', 'nim', 'periode_aktif', 'foto_profil']);
+                },
+            ])
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'deskripsi']);
+
+        $halaman = [];
+        $daftarNamaDivisi = [];
+        $jumlahAnggota = 0;
+        $periodeDefault = '2026/2027';
+
+        foreach ($divisiDenganAnggota as $divisi) {
+            if ($divisi->users->isEmpty()) {
+                continue;
+            }
+
+            $labelDivisi = 'Divisi '.$divisi->nama;
+            $daftarNamaDivisi[] = $labelDivisi;
+            $deskripsiBab = $divisi->deskripsi ?: "Unit kerja fungsional {$labelDivisi} Biro TI.";
+            $contohPeriode = $divisi->users->first()?->periode_aktif;
+            if ($contohPeriode) {
+                $periodeDefault = $contohPeriode;
+            }
+
+            $halaman[] = [
+                'tipe' => 'divider',
+                'kicker' => 'DIVISI BIRO TI',
+                'judul' => mb_strtoupper($labelDivisi),
+                'tahun' => $periodeDefault,
+                'deskripsi' => $deskripsiBab,
+            ];
+
+            foreach ($divisi->users as $u) {
+                $jumlahAnggota++;
+                $halaman[] = [
+                    'tipe' => 'member',
+                    'divisi' => mb_strtoupper($labelDivisi),
+                    'tahun' => $u->tahunAngkatan() ?: $periodeDefault,
+                    'nama' => $u->name,
+                    'jabatan' => $u->labelJabatan(),
+                    'angkatan' => $u->tahunAngkatan(),
+                    'periode' => $u->periode_aktif ?: $periodeDefault,
+                    'foto' => $u->urlFotoProfil(),
+                    'keterangan' => $deskripsiBab,
+                ];
+            }
+        }
+
+        if ($jumlahAnggota === 0) {
+            return [];
+        }
+
+        return [[
+            'kunci' => 'divisi-aktif',
+            'label' => 'Periode '.$periodeDefault,
+            'tahun' => $periodeDefault,
+            'subjudul' => 'Ketua & Anggota Seluruh Divisi',
+            'deskripsi' => 'Direktori resmi ketua dan anggota seluruh divisi Biro Teknik Informatika.',
+            'tema_sampul' => 'navy',
+            'gambar_sampul' => null,
+            'jumlah_anggota' => $jumlahAnggota,
+            'jumlah_divisi' => count($daftarNamaDivisi),
+            'daftar_divisi' => $daftarNamaDivisi,
+            'halaman' => $halaman,
+        ]];
     }
 }

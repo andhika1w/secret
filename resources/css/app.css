@@ -32,52 +32,6 @@
     --font-serif: Georgia, 'Times New Roman', serif;
 }
 
-@media (prefers-color-scheme: dark) {
-    html.publik-site:not(.light) {
-        --bg: #071222;
-        --bg-warm: #0d1b30;
-        --surface: #0f1e34;
-        --surface-muted: #162945;
-        --navy: #e0f2fe;
-        --navy-deep: #071529;
-        --ink: #f8fafc;
-        --ink-muted: #cbd5e1;
-        --line: #233857;
-        --accent: #389bff;
-        --accent-hover: #1c88ff;
-        --accent-text: #7cc4ff;
-        --accent-soft: #102b4c;
-        --orange: #ff7a1f;
-        --orange-hover: #ff6600;
-        --orange-soft: #3b2010;
-        --orange-text: #fdba74;
-        --danger: #f87171;
-        --danger-soft: #3b1418;
-    }
-}
-
-html.publik-site.dark {
-    --bg: #071222;
-    --bg-warm: #0d1b30;
-    --surface: #0f1e34;
-    --surface-muted: #162945;
-    --navy: #e0f2fe;
-    --navy-deep: #071529;
-    --ink: #f8fafc;
-    --ink-muted: #cbd5e1;
-    --line: #233857;
-    --accent: #389bff;
-    --accent-hover: #1c88ff;
-    --accent-text: #7cc4ff;
-    --accent-soft: #102b4c;
-    --orange: #ff7a1f;
-    --orange-hover: #ff6600;
-    --orange-soft: #3b2010;
-    --orange-text: #fdba74;
-    --danger: #f87171;
-    --danger-soft: #3b1418;
-}
-
 @layer base {
     html,
     body {

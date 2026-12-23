@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'divisi_id',
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\DB;
     'nama_penerbit_snapshot',
     'judul',
     'isi',
+    'gambar',
     'cakupan',
     'status',
     'disematkan',
@@ -87,6 +89,17 @@ class Pengumuman extends Model
     public function pembaca(): HasMany
     {
         return $this->hasMany(PengumumanDibaca::class, 'pengumuman_id');
+    }
+
+    public function urlGambar(): ?string
+    {
+        $path = trim((string) ($this->gambar ?? ''));
+
+        if ($path === '' || ! Storage::disk('public')->exists($path)) {
+            return null;
+        }
+
+        return asset('storage/'.ltrim($path, '/'));
     }
 
     /**

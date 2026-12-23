@@ -24,6 +24,16 @@
                     Diterbitkan oleh {{ $pengumuman->nama_penerbit_snapshot ?: $pengumuman->nama_pembuat_snapshot }}
                 </p>
 
+                @if ($pengumuman->urlGambar())
+                    <div class="mt-5 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg)]">
+                        <img
+                            src="{{ $pengumuman->urlGambar() }}"
+                            alt="Gambar {{ $pengumuman->judul }}"
+                            class="max-h-[420px] w-full object-cover"
+                        >
+                    </div>
+                @endif
+
                 <div class="mt-6 whitespace-pre-line border-t border-[var(--line)] pt-6 text-sm leading-relaxed text-[var(--ink)]">
                     {{ $pengumuman->isi }}
                 </div>

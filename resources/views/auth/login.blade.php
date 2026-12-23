@@ -16,15 +16,6 @@
         <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     </noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script>
-        (function () {
-            const pref = localStorage.getItem('biro_tema');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const useDark = pref === 'dark' || (pref === null && prefersDark);
-            document.documentElement.classList.toggle('dark', useDark);
-            document.documentElement.classList.toggle('light', !useDark);
-        })();
-    </script>
 </head>
 <body class="flex min-h-dvh flex-col bg-[var(--bg)] text-[var(--ink)] antialiased">
     <a

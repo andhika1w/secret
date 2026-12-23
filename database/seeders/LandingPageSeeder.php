@@ -6,7 +6,6 @@ namespace Database\Seeders;
 
 use App\Models\Divisi;
 use App\Models\Program;
-use App\Models\Testimoni;
 use Illuminate\Database\Seeder;
 
 class LandingPageSeeder extends Seeder
@@ -95,54 +94,6 @@ class LandingPageSeeder extends Seeder
                 [
                     ...$item,
                     'divisi_id' => $divisiId,
-                    'aktif' => true,
-                ],
-            );
-        }
-
-        $daftarTestimoni = [
-            [
-                'nama' => 'Nadia Kusuma Putri',
-                'jabatan' => 'Alumni & Perekayasa Perangkat Lunak',
-                'angkatan' => '2022',
-                'isi' => 'Pengalaman mengelola proyek nyata dan presentasi teknis di Biro TI menjadi bekal terbesar saya saat menghadapi wawancara kerja pertama di bidang teknologi.',
-                'urutan' => 1,
-            ],
-            [
-                'nama' => 'Rizky Pratama',
-                'jabatan' => 'Ketua Divisi Riset & Teknologi',
-                'angkatan' => '2024',
-                'isi' => 'Lingkungan diskusi di sini sangat terbuka. Setiap anggota bebas mengusulkan ide riset baru dan langsung mendapat bimbingan dari rekan lintas angkatan.',
-                'urutan' => 2,
-            ],
-            [
-                'nama' => 'Salsabila Maharani',
-                'jabatan' => 'Sekretaris Umum Periode Sebelumnya',
-                'angkatan' => '2023',
-                'isi' => 'Biro TI mengajarkan disiplin administrasi, manajemen waktu, dan kolaborasi tim yang rapi melalui sistem portal digital yang transparan.',
-                'urutan' => 3,
-            ],
-            [
-                'nama' => 'Bagas Aditya Nugraha',
-                'jabatan' => 'Anggota Divisi Publika',
-                'angkatan' => '2025',
-                'isi' => 'Sejak semester awal saya diberi kepercayaan merancang kampanye informasi dan dokumentasi acara besar kampus sehingga portofolio berkembang cepat.',
-                'urutan' => 4,
-            ],
-            [
-                'nama' => 'Aulia Rahman',
-                'jabatan' => 'Alumni & Analis Sistem',
-                'angkatan' => '2021',
-                'isi' => 'Jejaring persaudaraan dan kebiasaan berbagi ilmu di Biro TI tetap terasa hingga setelah lulus. Banyak peluang kolaborasi proyek bermula dari sini.',
-                'urutan' => 5,
-            ],
-        ];
-
-        foreach ($daftarTestimoni as $item) {
-            Testimoni::query()->updateOrCreate(
-                ['nama' => $item['nama'], 'jabatan' => $item['jabatan']],
-                [
-                    ...$item,
                     'aktif' => true,
                 ],
             );

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class KelolaPengumumanController extends Controller
 {
@@ -38,10 +39,13 @@ class KelolaPengumumanController extends Controller
             'aksi_simpan' => ['nullable', 'string', Rule::in([Pengumuman::STATUS_DRAFT, Pengumuman::STATUS_TERBIT, Pengumuman::STATUS_TERJADWAL])],
             'dijadwalkan_pada' => ['nullable', 'required_if:aksi_simpan,terjadwal', 'date', 'after:now'],
             'disematkan' => ['nullable', 'boolean'],
+            'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'lampiran' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png', 'max:10240'],
         ], [
             'dijadwalkan_pada.required_if' => 'Waktu penjadwalan wajib diisi saat memilih mode Terjadwal.',
             'dijadwalkan_pada.after' => 'Waktu penjadwalan harus di masa mendatang.',
+            'gambar.image' => 'Berkas gambar sampul harus berupa foto (JPG, PNG, atau WEBP).',
+            'gambar.max' => 'Ukuran gambar sampul maksimal 4 MB.',
             'lampiran.max' => 'Ukuran berkas lampiran maksimal 10 MB.',
         ]);
 
@@ -78,27 +82,39 @@ class KelolaPengumumanController extends Controller
             }
         }
 
+        $pathGambar = $request->hasFile('gambar')
+            ? $request->file('gambar')->store('pengumuman-gambar', 'public')
+            : null;
         $lampiranMeta = $this->simpanLampiran($request);
 
         $sekarang = now();
         $terbitLangsung = $aksi === Pengumuman::STATUS_TERBIT;
         $terjadwal = $aksi === Pengumuman::STATUS_TERJADWAL;
 
-        $pengumuman = Pengumuman::query()->create([
-            'divisi_id' => $divisiId,
-            'dibuat_oleh' => $user->id,
-            'nama_pembuat_snapshot' => $user->name,
-            'diterbitkan_oleh' => $terbitLangsung ? $user->id : null,
-            'nama_penerbit_snapshot' => $terbitLangsung ? $user->name : null,
-            'judul' => trim($validated['judul']),
-            'isi' => trim($validated['isi']),
-            'cakupan' => $cakupan,
-            'status' => $aksi,
-            'disematkan' => $disematkan,
-            'dipublikasikan_pada' => $terbitLangsung ? $sekarang : null,
-            'dijadwalkan_pada' => $terjadwal ? $validated['dijadwalkan_pada'] : null,
-            ...$lampiranMeta,
-        ]);
+        try {
+            $pengumuman = Pengumuman::query()->create([
+                'divisi_id' => $divisiId,
+                'dibuat_oleh' => $user->id,
+                'nama_pembuat_snapshot' => $user->name,
+                'diterbitkan_oleh' => $terbitLangsung ? $user->id : null,
+                'nama_penerbit_snapshot' => $terbitLangsung ? $user->name : null,
+                'judul' => trim($validated['judul']),
+                'isi' => trim($validated['isi']),
+                'gambar' => $pathGambar,
+                'cakupan' => $cakupan,
+                'status' => $aksi,
+                'disematkan' => $disematkan,
+                'dipublikasikan_pada' => $terbitLangsung ? $sekarang : null,
+                'dijadwalkan_pada' => $terjadwal ? $validated['dijadwalkan_pada'] : null,
+                ...$lampiranMeta,
+            ]);
+        } catch (Throwable $e) {
+            if ($pathGambar !== null && Storage::disk('public')->exists($pathGambar)) {
+                Storage::disk('public')->delete($pathGambar);
+            }
+
+            throw $e;
+        }
 
         $aksiLog = match ($aksi) {
             Pengumuman::STATUS_TERBIT => 'announcement_published',
@@ -143,8 +159,13 @@ class KelolaPengumumanController extends Controller
             'cakupan' => ['required', 'string', Rule::in([Pengumuman::CAKUPAN_UMUM, Pengumuman::CAKUPAN_INTERNAL, Pengumuman::CAKUPAN_DIVISI])],
             'divisi_id' => ['nullable', 'integer', 'exists:divisi,id'],
             'disematkan' => ['nullable', 'boolean'],
+            'hapus_gambar' => ['nullable', 'boolean'],
+            'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'hapus_lampiran' => ['nullable', 'boolean'],
             'lampiran' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png', 'max:10240'],
+        ], [
+            'gambar.image' => 'Berkas gambar sampul harus berupa foto (JPG, PNG, atau WEBP).',
+            'gambar.max' => 'Ukuran gambar sampul maksimal 4 MB.',
         ]);
 
         $cakupan = $validated['cakupan'];
@@ -205,14 +226,41 @@ class KelolaPengumumanController extends Controller
             $lampiranData = $this->simpanLampiran($request);
         }
 
-        $pengumuman->update([
-            'judul' => trim($validated['judul']),
-            'isi' => trim($validated['isi']),
-            'cakupan' => $cakupan,
-            'divisi_id' => $divisiId,
-            'disematkan' => $this->policy->terbitkanAtauArsipkan($user, $pengumuman) ? $disematkan : $pengumuman->disematkan,
-            ...$lampiranData,
-        ]);
+        $gambarLama = $pengumuman->gambar;
+        $gambarBaru = $gambarLama;
+        $gambarDiunggahBaru = false;
+        $hapusGambarLama = false;
+
+        if ($request->hasFile('gambar')) {
+            $gambarBaru = $request->file('gambar')->store('pengumuman-gambar', 'public');
+            $gambarDiunggahBaru = true;
+            $hapusGambarLama = true;
+        } elseif ($request->boolean('hapus_gambar') && $gambarLama !== null) {
+            $gambarBaru = null;
+            $hapusGambarLama = true;
+        }
+
+        try {
+            $pengumuman->update([
+                'judul' => trim($validated['judul']),
+                'isi' => trim($validated['isi']),
+                'gambar' => $gambarBaru,
+                'cakupan' => $cakupan,
+                'divisi_id' => $divisiId,
+                'disematkan' => $this->policy->terbitkanAtauArsipkan($user, $pengumuman) ? $disematkan : $pengumuman->disematkan,
+                ...$lampiranData,
+            ]);
+        } catch (Throwable $e) {
+            if ($gambarDiunggahBaru && $gambarBaru !== null && Storage::disk('public')->exists($gambarBaru)) {
+                Storage::disk('public')->delete($gambarBaru);
+            }
+
+            throw $e;
+        }
+
+        if ($hapusGambarLama && $gambarLama !== null && $gambarLama !== $pengumuman->gambar && Storage::disk('public')->exists($gambarLama)) {
+            Storage::disk('public')->delete($gambarLama);
+        }
 
         if ($hapusLampiranLama && $pathLampiranLama !== null && $pathLampiranLama !== $pengumuman->path_lampiran) {
             Storage::disk('local')->delete($pathLampiranLama);
